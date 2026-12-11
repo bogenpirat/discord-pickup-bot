@@ -105,14 +105,15 @@ const dayIn = (epochMilliseconds: number, timeZone: string): Temporal.PlainDate 
 
 /**
  * A start on the day the pickup was called needs only its time; one on a later
- * day carries the date too, so "20:30" cannot be mistaken for tonight. The day
+ * day carries the weekday and date too, so "20:30" cannot be mistaken for
+ * tonight. The day
  * is judged against the call rather than the render, so the format stays put
  * while the message is re-rendered on every response.
  */
 const startStyle = (pickup: PickupRecord, startsAt: number, timeZone: string) =>
   dayIn(startsAt, timeZone).equals(dayIn(pickup.createdAt, timeZone))
     ? TimestampStyles.ShortTime
-    : TimestampStyles.ShortDateTime;
+    : TimestampStyles.LongDateTime;
 
 /** How the start reads, or null when there is nothing to say about it. */
 const renderStart = (pickup: PickupRecord, timeZone: string): string | null => {

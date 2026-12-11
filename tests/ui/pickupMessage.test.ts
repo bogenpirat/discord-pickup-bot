@@ -132,7 +132,7 @@ describe('start time', () => {
     expect(description).toContain(`<t:${seconds}:R>`);
   });
 
-  it('adds the date to a start on a later day', () => {
+  it('adds the weekday and date to a start on a later day', () => {
     const createdAt = Date.UTC(2026, 6, 27, 12, 0);
     const startsAt = Date.UTC(2026, 6, 31, 18, 30);
     const payload = render({
@@ -143,7 +143,7 @@ describe('start time', () => {
     const description = payload.embeds[0]?.toJSON().description ?? '';
     const seconds = Math.floor(startsAt / 1000);
 
-    expect(description).toContain(`<t:${seconds}:f>`);
+    expect(description).toContain(`<t:${seconds}:F>`);
     expect(description).not.toContain(`<t:${seconds}:t>`);
     expect(description).toContain(`<t:${seconds}:R>`);
   });
@@ -161,7 +161,7 @@ describe('start time', () => {
         timeZone,
       }).embeds[0]?.toJSON().description ?? '';
 
-    expect(descriptionIn('Europe/Berlin')).toContain(`<t:${seconds}:f>`);
+    expect(descriptionIn('Europe/Berlin')).toContain(`<t:${seconds}:F>`);
     expect(descriptionIn('UTC')).toContain(`<t:${seconds}:t>`);
   });
 

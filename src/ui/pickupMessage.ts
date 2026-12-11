@@ -225,6 +225,9 @@ const buildGameEmbed = (view: PickupView, strings: Strings): EmbedBuilder => {
  * it shows, and the pickup's id doubling as the screening number at the bottom
  * of the ticket.
  *
+ * The showtime heads the description as a heading, so when to show up is the
+ * first thing read rather than something to dig out from under the plot.
+ *
  * A linked film takes over the title, links it to the film's page, and brings
  * its poster and plot. Whatever else the caller wrote follows the plot, and is
  * left out when the link and the time were all there was. The poster goes in
@@ -245,6 +248,11 @@ const buildCinemaEmbed = (view: PickupView, strings: Strings): EmbedBuilder => {
     });
 
   const blocks: string[] = [];
+  const start = renderStart(view.pickup, view.timeZone ?? DEFAULT_TIME_ZONE);
+  if (start !== null) {
+    blocks.push(`## ${SHOWTIME_EMOJI} ${cinema.showtime}: ${start}`);
+  }
+
   if (movie !== null) {
     embed.setURL(movie.url);
     if (movie.posterUrl !== null) {
@@ -256,11 +264,6 @@ const buildCinemaEmbed = (view: PickupView, strings: Strings): EmbedBuilder => {
     if (note !== null) {
       blocks.push(`${NOTE_EMOJI} ${note}`);
     }
-  }
-
-  const start = renderStart(view.pickup, view.timeZone ?? DEFAULT_TIME_ZONE);
-  if (start !== null) {
-    blocks.push(`${SHOWTIME_EMOJI} ${cinema.showtime}: ${start}`);
   }
 
   // Discord refuses an empty description, which an untimed call without a film now has.

@@ -655,7 +655,9 @@ describe('movie night rendering', () => {
       mentionRoleId: null,
     }).embeds[0]?.toJSON().description;
 
-    expect(description).toBe(`🕗 Vorstellung: <t:${startsAt / 1000}:t> (<t:${startsAt / 1000}:R>)`);
+    expect(description).toBe(
+      `## 🕗 Vorstellung: <t:${startsAt / 1000}:t> (<t:${startsAt / 1000}:R>)`,
+    );
   });
 
   it('shows a showtime that was only given as text', () => {
@@ -665,7 +667,7 @@ describe('movie night rendering', () => {
       mentionRoleId: null,
     }).embeds[0]?.toJSON().description;
 
-    expect(description).toContain('🕗 Vorstellung: nach dem Essen');
+    expect(description).toBe('## 🕗 Vorstellung: nach dem Essen');
   });
 
   it('prints the screening number on the ticket stub', () => {
@@ -790,14 +792,16 @@ describe('movie night rendering', () => {
       );
     });
 
-    it('shows what else the caller wrote between the plot and the showtime', () => {
+    it('heads the plot with the showtime and follows it with what else the caller wrote', () => {
       const description = embedOf({
         note: 'mit Pizza',
         createdAt: Date.UTC(2026, 6, 27, 12, 0),
         startsAt: Date.UTC(2026, 6, 27, 18, 30),
       })?.description;
 
-      expect(description).toContain('Notsignal.\n\n💬 mit Pizza\n\n🕗 Vorstellung:');
+      expect(description).toMatch(
+        /^## 🕗 Vorstellung: .+\n\n> Die Crew .+ Notsignal\.\n\n💬 mit Pizza$/,
+      );
     });
 
     it('leaves the text out when nothing else was written', () => {

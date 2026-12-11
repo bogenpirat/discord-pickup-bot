@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
-    // Hit real services; run on their own with `npm run test:live`.
+    // Hit real services; run on their own with `pnpm test:live`.
     exclude: [...configDefaults.exclude, 'tests/live/**'],
     coverage: {
       provider: 'v8',

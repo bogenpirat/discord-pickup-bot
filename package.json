@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=26"
   },
@@ -13,7 +14,7 @@
     "deploy": "node --env-file=.env src/scripts/deployCommands.ts",
     "hash-password": "node src/scripts/hashPassword.ts",
     "gen:valorant:fetch": "curl -sf https://api.henrikdev.xyz/openapi.json -o src/valorant/generated/openapi.json",
-    "gen:valorant": "npx -y openapi-typescript@7 src/valorant/generated/openapi.json -o src/valorant/generated/schema.ts",
+    "gen:valorant": "pnpm dlx openapi-typescript@7 src/valorant/generated/openapi.json -o src/valorant/generated/schema.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:live": "vitest run --config vitest.live.config.ts",
@@ -21,7 +22,7 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "tsc -p tsconfig.json",
-    "check": "npm run lint && npm run typecheck && npm run coverage"
+    "check": "pnpm lint && pnpm typecheck && pnpm coverage"
   },
   "dependencies": {
     "discord.js": "14.27.0",

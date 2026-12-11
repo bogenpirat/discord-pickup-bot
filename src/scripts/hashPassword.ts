@@ -6,7 +6,7 @@ import { hashPassword } from '../lib/password.ts';
  * Prints an `ADMIN_PASSWORD_HASH=` line for `.env`. The password is read from
  * the terminal without echo, so it lands neither on screen nor in shell history.
  *
- *   npm run hash-password
+ *   pnpm hash-password
  *   docker compose run --rm bot node dist/scripts/hashPassword.js
  */
 

@@ -535,7 +535,7 @@ The console runs only when both `PUBLIC_BASE_URL` and `ADMIN_PASSWORD_HASH` are 
 password is never stored in plain text. Generate the hash with:
 
 ```sh
-docker compose run --rm bot node dist/scripts/hashPassword.js   # or: npm run hash-password
+docker compose run --rm bot node dist/scripts/hashPassword.js   # or: pnpm hash-password
 ```
 
 It asks for the password twice without echoing it, and prints a line to paste into `.env`:
@@ -660,23 +660,23 @@ megabytes; point `logrotate` at it if that ever stops being true.
 Requires Node 26+ (for `node:sqlite` and `Temporal`, both used without any dependency).
 
 ```sh
-npm install
-npm run dev        # node --watch, runs TypeScript directly
-npm run deploy     # register slash commands
-npm run check      # biome + tsc + tests with coverage thresholds
+pnpm install
+pnpm dev          # node --watch, runs TypeScript directly
+pnpm run deploy   # register slash commands (`pnpm deploy` is pnpm's own command)
+pnpm check        # biome + tsc + tests with coverage thresholds
 ```
 
 | Script | Purpose |
 |---|---|
-| `npm run dev` | Run from source with watch mode |
-| `npm run build` | Compile to `dist/` |
-| `npm start` | Run the compiled bot |
-| `npm test` | Run the test suite |
-| `npm run coverage` | Tests plus enforced coverage thresholds |
-| `npm run lint` / `npm run format` | Biome check / write |
-| `npm run typecheck` | `tsc` with full strictness |
-| `npm run gen:valorant:fetch` | Re-download the HenrikDev OpenAPI spec |
-| `npm run gen:valorant` | Regenerate the Valorant API types from that spec |
+| `pnpm dev` | Run from source with watch mode |
+| `pnpm build` | Compile to `dist/` |
+| `pnpm start` | Run the compiled bot |
+| `pnpm test` | Run the test suite |
+| `pnpm coverage` | Tests plus enforced coverage thresholds |
+| `pnpm lint` / `pnpm format` | Biome check / write |
+| `pnpm typecheck` | `tsc` with full strictness |
+| `pnpm gen:valorant:fetch` | Re-download the HenrikDev OpenAPI spec |
+| `pnpm gen:valorant` | Regenerate the Valorant API types from that spec |
 
 ### The Valorant API client
 
@@ -685,8 +685,8 @@ documented endpoint, each at its latest version. Response types are **generated*
 API's own OpenAPI spec, and both the spec snapshot and the generated types are committed:
 
 ```sh
-npm run gen:valorant:fetch   # src/valorant/generated/openapi.json
-npm run gen:valorant         # src/valorant/generated/schema.ts
+pnpm gen:valorant:fetch   # src/valorant/generated/openapi.json
+pnpm gen:valorant         # src/valorant/generated/schema.ts
 ```
 
 Committing both keeps CI off the network and makes an upstream API change show up as a

@@ -34,7 +34,7 @@ export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface AdminCredentials {
   readonly username: string;
-  /** An scrypt hash as produced by `npm run hash-password`. */
+  /** An scrypt hash as produced by `pnpm hash-password`. */
   readonly passwordHash: string;
 }
 

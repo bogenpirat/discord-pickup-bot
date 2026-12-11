@@ -3,7 +3,7 @@ import type { components } from './generated/schema.ts';
 type Schemas = components['schemas'];
 
 // Named aliases so call sites read in the API's own vocabulary and the generated
-// file stays an implementation detail. Regenerate with `npm run gen:valorant`.
+// file stays an implementation detail. Regenerate with `pnpm gen:valorant`.
 
 export type Account = Schemas['AccountV2Data'];
 export type Mmr = Schemas['MMRV3Data'];

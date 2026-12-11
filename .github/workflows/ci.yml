@@ -22,33 +22,36 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v7
 
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
           node-version: '26'
-          cache: npm
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Lint and format check
-        run: npm run lint
+        run: pnpm lint
 
       - name: Type check
-        run: npm run typecheck
+        run: pnpm typecheck
 
       - name: Tests with coverage thresholds
-        run: npm run coverage
+        run: pnpm coverage
 
       - name: Live tests against third-party services
-        run: npm run test:live
+        run: pnpm test:live
         env:
           # Finding a live Wardogs server needs a key; without the secret those
           # two tests are skipped rather than failed.
           WARDOGS_API_KEY: ${{ secrets.WARDOGS_API_KEY }}
 
       - name: Compile
-        run: npm run build
+        run: pnpm build
 
       - name: Verify the deploy script compiled
         run: test -f dist/scripts/deployCommands.js

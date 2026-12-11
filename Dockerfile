@@ -1,17 +1,22 @@
-FROM node:26.5.0-alpine AS deps
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
+# Node no longer ships corepack, so pnpm is installed at the version
+# package.json pins.
+FROM node:26.5.0-alpine AS base
+RUN npm install -g pnpm@12.26.0 && npm cache clean --force
 
-FROM node:26.5.0-alpine AS build
+FROM base AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+
+FROM base AS build
+WORKDIR /app
+COPY package.json pnpm-lock.yaml ./
 COPY --from=deps /app/node_modules ./node_modules
 COPY tsconfig.json tsconfig.build.json ./
 COPY src ./src
-RUN npm run build
+RUN pnpm build
 
-FROM node:26.5.0-alpine AS runtime
+FROM base AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 
@@ -20,8 +25,8 @@ WORKDIR /app
 # into a fresh layer, costing ~20s of build time and duplicating the tree.
 RUN mkdir -p /data && chown node:node /data
 
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile --prod && pnpm store prune
 
 COPY --from=build /app/dist ./dist
 COPY docker/healthcheck.mjs ./healthcheck.mjs

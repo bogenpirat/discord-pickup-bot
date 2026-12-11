@@ -53,12 +53,12 @@ const schema = z.object({
   TMDB_API_KEY: z.string().min(1).optional(),
   // Login for the web console at `<PUBLIC_BASE_URL>/pickup/`. The console is
   // served only when a hash is set, and only alongside the HTTP server. The hash
-  // comes from `npm run hash-password`; a plain password is refused so it never
+  // comes from `pnpm hash-password`; a plain password is refused so it never
   // sits in the env file.
   ADMIN_USERNAME: z.string().min(1).default('admin'),
   ADMIN_PASSWORD_HASH: z
     .string()
-    .refine(isPasswordHash, 'must be a hash from `npm run hash-password`, not a plain password')
+    .refine(isPasswordHash, 'must be a hash from `pnpm hash-password`, not a plain password')
     .optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   // Where to append the audit log, one JSON line per slash command or button

@@ -6,8 +6,8 @@ import { createWardogsClient } from '../../src/wardogs/client.ts';
 import { silentLogger } from '../helpers/fakes.ts';
 
 /**
- * Talks to the real wardogserverlist.com, so it is kept out of `npm test` and
- * run with `npm run test:live`. It pins down the undocumented contract the join
+ * Talks to the real wardogserverlist.com, so it is kept out of `pnpm test` and
+ * run with `pnpm test:live`. It pins down the undocumented contract the join
  * button relies on: a JSON POST of `{ key }` to `/discord/api/join`, let through
  * only with the site's own `Origin`, answering with a `steam://joinlobby` link.
  * A failure here means the site changed that contract, not that the bot broke.

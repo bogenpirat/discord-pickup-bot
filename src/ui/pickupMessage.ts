@@ -216,6 +216,7 @@ const starBar = (score: number): string => {
 /** TMDB lists the most telling genre first, and past three the line says little more. */
 const MAX_GENRES = 3;
 const GENRE_EMOJI = '🎭';
+const RUNTIME_EMOJI = '⏱️';
 
 const genreLine = (genres: readonly string[]): string | null =>
   genres.length === 0
@@ -254,8 +255,9 @@ const buildGameEmbed = (view: PickupView, strings: Strings): EmbedBuilder => {
  * first thing read rather than something to dig out from under the plot.
  *
  * A linked film takes over the title, links it to the film's page, and brings
- * its poster, its TMDB score, its genres and its plot. The genres sit on the
- * line right under the score, as one block of facts. Whatever else the caller
+ * its poster, its TMDB score, its genres, its runtime and its plot. The genres
+ * sit on the line right under the score and the runtime under them, as one
+ * block of facts. Whatever else the caller
  * wrote follows the plot, and is left out when the link and the time were all
  * there was. The poster goes in
  * the image slot rather than the thumbnail, so it shows at full width; Discord
@@ -293,6 +295,9 @@ const buildCinemaEmbed = (view: PickupView, strings: Strings): EmbedBuilder => {
     const genres = genreLine(movie.genres);
     if (genres !== null) {
       facts.push(genres);
+    }
+    if (movie.runtimeMinutes !== null) {
+      facts.push(`${RUNTIME_EMOJI} ${cinema.runtime(movie.runtimeMinutes)}`);
     }
     if (facts.length > 0) {
       blocks.push(facts.join('\n'));

@@ -846,6 +846,34 @@ describe('movie night rendering', () => {
       );
     });
 
+    it('gives the runtime on the line under the genres', () => {
+      const description = embedOf({
+        movie: {
+          ...alien,
+          rating: { score: 8.153, votes: 15234 },
+          genres: ['Horror'],
+          runtimeMinutes: 117,
+        },
+      })?.description;
+
+      expect(description).toMatch(/\*\*8,2\*\*.+\n🎭 Horror\n⏱️ 1 Std\. 57 Min\.\n\n> Die Crew/);
+    });
+
+    it.each([
+      [45, '45 min'],
+      [120, '2 h'],
+      [117, '1 h 57 min'],
+    ])('words a runtime of %i minutes as %s for an English server', (runtimeMinutes, text) => {
+      const description = render({
+        pickup: cinema({ movie: { ...alien, runtimeMinutes } }),
+        responses: [],
+        mentionRoleId: null,
+        locale: 'en',
+      }).embeds[0]?.toJSON().description;
+
+      expect(description).toMatch(new RegExp(`^⏱️ ${text}\n\n> Die Crew`));
+    });
+
     it('lists the genres on their own when there is no score', () => {
       expect(embedOf({ movie: { ...alien, genres: ['Horror'] } })?.description).toMatch(
         /^🎭 Horror\n\n> Die Crew/,

@@ -87,6 +87,7 @@ describe('string tables', () => {
     expect(cinema.calendarTitle(null, null)).not.toContain('@');
     expect(cinema.calendarTitle('Test Guild', 'Alien (1979)')).toContain('Alien (1979)');
     expect(cinema.noShowtimeFound).toContain('/cinema-time');
+    expect(cinema.runtime(117)).toMatch(/^1 \S+ 57 \S+$/);
     expect(cinema.movieNotFound).toContain('TMDB');
     expect(cinema.posted('https://discord.com/x')).toContain('https://discord.com/x');
     expect(cinema.postedElsewhere('c1', 'https://discord.com/x')).toContain('<#c1>');

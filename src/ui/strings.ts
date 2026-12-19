@@ -36,6 +36,8 @@ export interface CinemaStrings extends PickupCallStrings {
   readonly showtime: string;
   /** TMDB's audience score out of ten, and how many votes it rests on. */
   readonly rating: (score: number, votes: number) => string;
+  /** How long the film runs, given in minutes. */
+  readonly runtime: (minutes: number) => string;
   readonly choice: Readonly<Record<CinemaChoice, string>>;
   readonly closeButton: string;
   readonly openFooter: (screening: number) => string;
@@ -238,6 +240,15 @@ const formatScore = (locale: string, score: number): string =>
 const formatVotes = (locale: string, votes: number): string =>
   new Intl.NumberFormat(locale).format(votes);
 
+/** Hours and minutes, leaving out whichever is zero: "1 h 57 min", "2 h", "45 min". */
+const formatRuntime = (minutes: number, hourUnit: string, minuteUnit: string): string => {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours > 0 ? `${hours} ${hourUnit}` : null, rest > 0 ? `${rest} ${minuteUnit}` : null]
+    .filter((part) => part !== null)
+    .join(' ');
+};
+
 const deCinema: CinemaStrings = {
   marquee: '🎬 FILMABEND',
   untitled: 'Überraschungsfilm',
@@ -245,6 +256,7 @@ const deCinema: CinemaStrings = {
   showtime: 'Vorstellung',
   rating: (score, votes) =>
     `**${formatScore('de-DE', score)}**/10 auf TMDB · ${formatVotes('de-DE', votes)} ${votes === 1 ? 'Stimme' : 'Stimmen'}`,
+  runtime: (minutes) => formatRuntime(minutes, 'Std.', 'Min.'),
   choice: { in: 'Ticket', out: 'Passe' },
   closeButton: 'Kasse schließen',
   openFooter: (screening) => `Vorstellung Nr. ${screening} · Ticket per Button lösen`,
@@ -278,6 +290,7 @@ const enCinema: CinemaStrings = {
   showtime: 'Showtime',
   rating: (score, votes) =>
     `**${formatScore('en-US', score)}**/10 on TMDB · ${formatVotes('en-US', votes)} ${votes === 1 ? 'vote' : 'votes'}`,
+  runtime: (minutes) => formatRuntime(minutes, 'h', 'min'),
   choice: { in: 'Ticket', out: 'Pass' },
   closeButton: 'Close box office',
   openFooter: (screening) => `Screening #${screening} · Grab a ticket below`,

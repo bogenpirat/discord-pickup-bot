@@ -1113,6 +1113,7 @@ describe('/cinema movie night', () => {
       posterUrl: 'https://image.tmdb.org/t/p/w500/alien.jpg',
       rating: { score: 8.2, votes: 15000 },
       genres: ['Horror', 'Science Fiction'],
+      runtimeMinutes: 117,
     };
 
     /** A TMDB that knows Alien and records what it was asked. */

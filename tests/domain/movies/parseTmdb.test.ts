@@ -16,6 +16,7 @@ describe('parseTmdbTitle', () => {
           { id: 878, name: 'Science Fiction' },
           { id: 12, name: 'Adventure' },
         ],
+        runtime: 167,
       }),
     ).toEqual({
       title: 'Dune: Part Two',
@@ -24,6 +25,7 @@ describe('parseTmdbTitle', () => {
       posterUrl: 'https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg',
       rating: { score: 8.153, votes: 6612 },
       genres: ['Science Fiction', 'Adventure'],
+      runtimeMinutes: 167,
     });
   });
 
@@ -43,6 +45,7 @@ describe('parseTmdbTitle', () => {
       posterUrl: null,
       rating: null,
       genres: [],
+      runtimeMinutes: null,
     });
   });
 
@@ -66,6 +69,10 @@ describe('parseTmdbTitle', () => {
         ],
       })?.genres,
     ).toEqual(['Horror', 'Science Fiction', 'Thriller', 'Mystery']);
+  });
+
+  it.each([0, null])('knows no runtime when TMDB reports %j', (runtime) => {
+    expect(parseTmdbTitle({ title: 'Alien', runtime })?.runtimeMinutes).toBeNull();
   });
 
   it.each([null, 'nope', {}, { title: '' }, { status_code: 34, success: false }])(

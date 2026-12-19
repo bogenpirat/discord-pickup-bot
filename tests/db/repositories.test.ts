@@ -192,6 +192,7 @@ describe('pickupRepository', () => {
       posterUrl: 'https://image.tmdb.org/t/p/w500/alien.jpg',
       rating: { score: 8.2, votes: 15000 },
       genres: ['Horror', 'Science Fiction'],
+      runtimeMinutes: 117,
       url: 'https://www.themoviedb.org/movie/348',
     };
     const id = repository.create({
@@ -225,6 +226,7 @@ describe('pickupRepository', () => {
         posterUrl: null,
         rating: null,
         genres: ['Horror'],
+        runtimeMinutes: null,
         url: 'https://www.themoviedb.org/movie/348',
       },
     });

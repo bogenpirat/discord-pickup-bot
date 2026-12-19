@@ -17,6 +17,8 @@ export interface MovieDetails {
   readonly rating: MovieRating | null;
   /** As TMDB lists them, which is most telling first; empty when it lists none. */
   readonly genres: readonly string[];
+  /** How long the film runs, or null when TMDB does not know; a series has none. */
+  readonly runtimeMinutes: number | null;
 }
 
 /** w500 is sharp at the size Discord draws an embed's main image, without the weight of the original. */
@@ -43,6 +45,10 @@ const genresOf = (
 ): string[] =>
   (genres ?? []).map((genre) => blankToNull(genre.name)).filter((name) => name !== null);
 
+/** TMDB reports an unknown runtime as 0. */
+const runtimeOf = (minutes: number | null | undefined): number | null =>
+  minutes == null || minutes <= 0 ? null : Math.round(minutes);
+
 const posterUrlOf = (path: string | null | undefined): string | null => {
   const trimmed = blankToNull(path);
   return trimmed === null || !trimmed.startsWith('/') ? null : `${POSTER_BASE_URL}${trimmed}`;
@@ -60,6 +66,7 @@ const titleSchema = z.object({
   vote_average: z.number().nullish(),
   vote_count: z.number().nullish(),
   genres: z.array(z.object({ name: z.string().nullish() })).nullish(),
+  runtime: z.number().nullish(),
 });
 
 type TmdbTitle = z.infer<typeof titleSchema>;
@@ -76,6 +83,7 @@ const toDetails = (raw: TmdbTitle): MovieDetails | null => {
     posterUrl: posterUrlOf(raw.poster_path),
     rating: ratingOf(raw.vote_average, raw.vote_count),
     genres: genresOf(raw.genres),
+    runtimeMinutes: runtimeOf(raw.runtime),
   };
 };
 

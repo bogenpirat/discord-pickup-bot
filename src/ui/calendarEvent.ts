@@ -7,6 +7,15 @@ import type { Strings } from './strings.ts';
 /** How long a pickup is assumed to run, for want of an end time on the record. */
 export const CALENDAR_DURATION_MINUTES = 120;
 
+/** Slack after a film's runtime for getting settled and the credits. */
+export const MOVIE_SLACK_MINUTES = 5;
+
+/** A film night lasts as long as the film it shows; anything else gets the default. */
+const durationOf = (pickup: PickupRecord): number => {
+  const runtime = pickup.movie?.runtimeMinutes ?? null;
+  return runtime === null ? CALENDAR_DURATION_MINUTES : runtime + MOVIE_SLACK_MINUTES;
+};
+
 /** The permalink of the post a pickup lives in, or null before it has one. */
 export const pickupMessageUrl = (pickup: PickupRecord): string | null =>
   pickup.messageId === null
@@ -52,7 +61,7 @@ export const pickupCalendarEvent = (
           )
         : strings.calendarTitle(guildName),
     startsAt: pickup.startsAt,
-    durationMinutes: CALENDAR_DURATION_MINUTES,
+    durationMinutes: durationOf(pickup),
     ...(details === '' ? {} : { details }),
   };
 };

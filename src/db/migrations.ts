@@ -114,6 +114,10 @@ export const MIGRATIONS: readonly string[] = [
   -- The film's genres as TMDB listed them, a JSON array of names.
   ALTER TABLE pickups ADD COLUMN movie_genres TEXT;
   `,
+  `
+  -- How long the film runs in minutes, so its calendar event can end with it.
+  ALTER TABLE pickups ADD COLUMN movie_runtime INTEGER;
+  `,
 ];
 
 const readUserVersion = (db: DatabaseSync): number =>

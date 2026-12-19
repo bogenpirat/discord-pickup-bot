@@ -764,6 +764,7 @@ describe('movie night rendering', () => {
       posterUrl: 'https://image.tmdb.org/t/p/w500/alien.jpg',
       rating: null,
       genres: [],
+      runtimeMinutes: null,
       url: 'https://www.themoviedb.org/movie/348',
     };
 
@@ -904,6 +905,30 @@ describe('movie night rendering', () => {
 
       expect(url.searchParams.get('text')).toBe('Filmabend: Alien (1979) @ Test Guild');
       expect(url.searchParams.get('details')).toContain('https://www.themoviedb.org/movie/348');
+    });
+
+    const calendarDatesOf = (movie: PickupRecord['movie']) => {
+      const payload = render({
+        pickup: cinema({ movie, startsAt: Date.UTC(2026, 6, 27, 18, 30) }),
+        responses: [],
+        mentionRoleId: null,
+      });
+      const link = payload.components[1]
+        ?.toJSON()
+        .components.find((component) => 'url' in component);
+      return new URL(link !== undefined && 'url' in link ? (link.url ?? '') : '').searchParams.get(
+        'dates',
+      );
+    };
+
+    it('ends the calendar event five minutes after the film', () => {
+      expect(calendarDatesOf({ ...alien, runtimeMinutes: 117 })).toBe(
+        '20260727T183000Z/20260727T203200Z',
+      );
+    });
+
+    it('gives the calendar event two hours when the runtime is unknown', () => {
+      expect(calendarDatesOf(alien)).toBe('20260727T183000Z/20260727T203000Z');
     });
   });
 

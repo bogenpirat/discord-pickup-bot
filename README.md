@@ -248,7 +248,8 @@ look:
   no *running late* for a film. These icons are fixed; `/pickup-config emoji` only affects
   `/valo`.
 - The calendar entry is titled `Filmabend @ <server name>` (`Movie night @ …` in English),
-  or `Filmabend: Alien (1979) @ <server name>` with a linked film.
+  or `Filmabend: Alien (1979) @ <server name>` with a linked film. With a linked film whose
+  runtime TMDB knows, the entry runs that long plus five minutes instead of two hours.
 
 `/cinema-time` moves the showtime of the last movie night in the channel, and `/valo-time`
 the last game call — each leaves the other alone, even when both were posted in the same

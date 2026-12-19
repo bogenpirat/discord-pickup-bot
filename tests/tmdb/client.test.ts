@@ -28,6 +28,7 @@ const ALIEN = {
   vote_average: 8.2,
   vote_count: 15000,
   genres: [{ id: 27, name: 'Horror' }],
+  runtime: 117,
 };
 
 describe('createTmdbClient', () => {
@@ -44,6 +45,7 @@ describe('createTmdbClient', () => {
       posterUrl: 'https://image.tmdb.org/t/p/w500/alien.jpg',
       rating: { score: 8.2, votes: 15000 },
       genres: ['Horror'],
+      runtimeMinutes: 117,
     });
     expect(tmdb.requests).toHaveLength(1);
   });

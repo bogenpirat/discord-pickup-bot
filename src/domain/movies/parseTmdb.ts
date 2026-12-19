@@ -15,6 +15,8 @@ export interface MovieDetails {
   readonly posterUrl: string | null;
   /** Null when nobody has voted yet, since TMDB then reports a score of 0. */
   readonly rating: MovieRating | null;
+  /** As TMDB lists them, which is most telling first; empty when it lists none. */
+  readonly genres: readonly string[];
 }
 
 /** w500 is sharp at the size Discord draws an embed's main image, without the weight of the original. */
@@ -36,6 +38,11 @@ const ratingOf = (
   votes: number | null | undefined,
 ): MovieRating | null => (score == null || votes == null || votes <= 0 ? null : { score, votes });
 
+const genresOf = (
+  genres: readonly { readonly name?: string | null | undefined }[] | null | undefined,
+): string[] =>
+  (genres ?? []).map((genre) => blankToNull(genre.name)).filter((name) => name !== null);
+
 const posterUrlOf = (path: string | null | undefined): string | null => {
   const trimmed = blankToNull(path);
   return trimmed === null || !trimmed.startsWith('/') ? null : `${POSTER_BASE_URL}${trimmed}`;
@@ -52,6 +59,7 @@ const titleSchema = z.object({
   poster_path: z.string().nullish(),
   vote_average: z.number().nullish(),
   vote_count: z.number().nullish(),
+  genres: z.array(z.object({ name: z.string().nullish() })).nullish(),
 });
 
 type TmdbTitle = z.infer<typeof titleSchema>;
@@ -67,6 +75,7 @@ const toDetails = (raw: TmdbTitle): MovieDetails | null => {
     overview: blankToNull(raw.overview),
     posterUrl: posterUrlOf(raw.poster_path),
     rating: ratingOf(raw.vote_average, raw.vote_count),
+    genres: genresOf(raw.genres),
   };
 };
 

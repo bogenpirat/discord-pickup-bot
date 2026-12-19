@@ -213,6 +213,18 @@ const starBar = (score: number): string => {
   return `${'★'.repeat(filled)}${'☆'.repeat(MAX_STARS - filled)}`;
 };
 
+/** TMDB lists the most telling genre first, and past three the line says little more. */
+const MAX_GENRES = 3;
+const GENRE_EMOJI = '🎭';
+
+const genreLine = (genres: readonly string[]): string | null =>
+  genres.length === 0
+    ? null
+    : `${GENRE_EMOJI} ${genres
+        .slice(0, MAX_GENRES)
+        .map((genre) => escapeMarkdown(genre))
+        .join(' · ')}`;
+
 const buildGameEmbed = (view: PickupView, strings: Strings): EmbedBuilder => {
   const embed = new EmbedBuilder()
     .setTitle(view.pickup.note === null ? strings.title : `${strings.title} — ${view.pickup.note}`)
@@ -242,8 +254,10 @@ const buildGameEmbed = (view: PickupView, strings: Strings): EmbedBuilder => {
  * first thing read rather than something to dig out from under the plot.
  *
  * A linked film takes over the title, links it to the film's page, and brings
- * its poster, its TMDB score and its plot. Whatever else the caller wrote follows the plot, and is
- * left out when the link and the time were all there was. The poster goes in
+ * its poster, its TMDB score, its genres and its plot. The genres sit on the
+ * line right under the score, as one block of facts. Whatever else the caller
+ * wrote follows the plot, and is left out when the link and the time were all
+ * there was. The poster goes in
  * the image slot rather than the thumbnail, so it shows at full width; Discord
  * always draws that slot last, under the ticket columns.
  */
@@ -271,9 +285,17 @@ const buildCinemaEmbed = (view: PickupView, strings: Strings): EmbedBuilder => {
     if (movie.posterUrl !== null) {
       embed.setImage(movie.posterUrl);
     }
+    const facts: string[] = [];
     if (movie.rating !== null) {
       const { score, votes } = movie.rating;
-      blocks.push(`${starBar(score)} ${cinema.rating(score, votes)}`);
+      facts.push(`${starBar(score)} ${cinema.rating(score, votes)}`);
+    }
+    const genres = genreLine(movie.genres);
+    if (genres !== null) {
+      facts.push(genres);
+    }
+    if (facts.length > 0) {
+      blocks.push(facts.join('\n'));
     }
     if (movie.overview !== null) {
       blocks.push(quotePlot(movie.overview));

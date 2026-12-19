@@ -27,6 +27,7 @@ const ALIEN = {
   poster_path: '/alien.jpg',
   vote_average: 8.2,
   vote_count: 15000,
+  genres: [{ id: 27, name: 'Horror' }],
 };
 
 describe('createTmdbClient', () => {
@@ -42,6 +43,7 @@ describe('createTmdbClient', () => {
       overview: 'Die Crew der Nostromo …',
       posterUrl: 'https://image.tmdb.org/t/p/w500/alien.jpg',
       rating: { score: 8.2, votes: 15000 },
+      genres: ['Horror'],
     });
     expect(tmdb.requests).toHaveLength(1);
   });

@@ -763,6 +763,7 @@ describe('movie night rendering', () => {
       overview: 'Die Crew der *Nostromo* empfängt ein Notsignal.',
       posterUrl: 'https://image.tmdb.org/t/p/w500/alien.jpg',
       rating: null,
+      genres: [],
       url: 'https://www.themoviedb.org/movie/348',
     };
 
@@ -830,6 +831,26 @@ describe('movie night rendering', () => {
       expect(description?.startsWith(`${stars} **`)).toBe(true);
     });
 
+    it('lists up to three genres on the line under the score', () => {
+      const description = embedOf({
+        movie: {
+          ...alien,
+          rating: { score: 8.153, votes: 15234 },
+          genres: ['Horror', 'Science Fiction', 'Thriller', 'Mystery'],
+        },
+      })?.description;
+
+      expect(description).toMatch(
+        /^★+☆* \*\*8,2\*\*.+\n🎭 Horror · Science Fiction · Thriller\n\n> Die Crew/,
+      );
+    });
+
+    it('lists the genres on their own when there is no score', () => {
+      expect(embedOf({ movie: { ...alien, genres: ['Horror'] } })?.description).toMatch(
+        /^🎭 Horror\n\n> Die Crew/,
+      );
+    });
+
     it('words and formats the score in English for an English server', () => {
       const description = render({
         pickup: cinema({ movie: { ...alien, rating: { score: 7, votes: 1 } } }),
@@ -854,7 +875,14 @@ describe('movie night rendering', () => {
 
     it('does without what TMDB does not know', () => {
       const embed = embedOf({
-        movie: { ...alien, year: null, overview: null, posterUrl: null, rating: null },
+        movie: {
+          ...alien,
+          year: null,
+          overview: null,
+          posterUrl: null,
+          rating: null,
+          genres: [],
+        },
       });
 
       expect(embed?.title).toBe('🎞️ Alien');

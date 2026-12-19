@@ -70,6 +70,22 @@ const toRating = (row: SqlRow): MovieRating | null => {
   return score === null || votes === null ? null : { score, votes };
 };
 
+/** A row from before genres were kept, or one that will not parse, simply has none. */
+const toGenres = (value: unknown): string[] => {
+  const text = asNullableText(value);
+  if (text === null) {
+    return [];
+  }
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return Array.isArray(parsed)
+      ? parsed.filter((genre): genre is string => typeof genre === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+};
+
 const toMovie = (row: SqlRow): PickupMovie | null => {
   const title = asNullableText(row['movie_title']);
   const url = asNullableText(row['movie_url']);
@@ -81,6 +97,7 @@ const toMovie = (row: SqlRow): PickupMovie | null => {
         overview: asNullableText(row['movie_overview']),
         posterUrl: asNullableText(row['movie_poster_url']),
         rating: toRating(row),
+        genres: toGenres(row['movie_genres']),
         url,
       };
 };
@@ -105,8 +122,8 @@ export const createPickupRepository = (db: DatabaseSync): PickupRepository => {
   const insertStatement = db.prepare(
     `INSERT INTO pickups (guild_id, channel_id, theme, creator_id, starts_at, starts_at_text, note,
                           movie_title, movie_year, movie_overview, movie_poster_url, movie_url,
-                          movie_rating, movie_votes, status, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)`,
+                          movie_rating, movie_votes, movie_genres, status, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)`,
   );
   const attachStatement = db.prepare('UPDATE pickups SET message_id = ? WHERE id = ?');
   const byIdStatement = db.prepare('SELECT * FROM pickups WHERE id = ?');
@@ -142,6 +159,7 @@ export const createPickupRepository = (db: DatabaseSync): PickupRepository => {
         movie?.url ?? null,
         movie?.rating?.score ?? null,
         movie?.rating?.votes ?? null,
+        movie === null ? null : JSON.stringify(movie.genres),
         Date.now(),
       );
       return Number(result.lastInsertRowid);

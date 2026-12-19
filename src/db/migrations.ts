@@ -110,6 +110,10 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE pickups ADD COLUMN movie_rating REAL;
   ALTER TABLE pickups ADD COLUMN movie_votes INTEGER;
   `,
+  `
+  -- The film's genres as TMDB listed them, a JSON array of names.
+  ALTER TABLE pickups ADD COLUMN movie_genres TEXT;
+  `,
 ];
 
 const readUserVersion = (db: DatabaseSync): number =>

@@ -191,6 +191,7 @@ describe('pickupRepository', () => {
       overview: 'In space no one can hear you scream.',
       posterUrl: 'https://image.tmdb.org/t/p/w500/alien.jpg',
       rating: { score: 8.2, votes: 15000 },
+      genres: ['Horror', 'Science Fiction'],
       url: 'https://www.themoviedb.org/movie/348',
     };
     const id = repository.create({
@@ -205,6 +206,31 @@ describe('pickupRepository', () => {
     });
 
     expect(repository.findById(id)?.movie).toEqual(movie);
+  });
+
+  it.each([null, 'not json', '{"0":"Horror"}'])('reads stored genres of %j as none', (stored) => {
+    const repository = createPickupRepository(db);
+    const id = repository.create({
+      guildId: GUILD,
+      channelId: 'channel-1',
+      theme: 'cinema',
+      creatorId: 'creator-1',
+      startsAt: null,
+      startsAtText: null,
+      note: null,
+      movie: {
+        title: 'Alien',
+        year: 1979,
+        overview: null,
+        posterUrl: null,
+        rating: null,
+        genres: ['Horror'],
+        url: 'https://www.themoviedb.org/movie/348',
+      },
+    });
+    db.prepare('UPDATE pickups SET movie_genres = ? WHERE id = ?').run(stored, id);
+
+    expect(repository.findById(id)?.movie?.genres).toEqual([]);
   });
 
   it('stores no film for a pickup without one', () => {

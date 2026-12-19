@@ -12,6 +12,10 @@ describe('parseTmdbTitle', () => {
         poster_path: '/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg',
         vote_average: 8.153,
         vote_count: 6612,
+        genres: [
+          { id: 878, name: 'Science Fiction' },
+          { id: 12, name: 'Adventure' },
+        ],
       }),
     ).toEqual({
       title: 'Dune: Part Two',
@@ -19,6 +23,7 @@ describe('parseTmdbTitle', () => {
       overview: 'Follow the mythic journey of Paul Atreides.',
       posterUrl: 'https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg',
       rating: { score: 8.153, votes: 6612 },
+      genres: ['Science Fiction', 'Adventure'],
     });
   });
 
@@ -37,6 +42,7 @@ describe('parseTmdbTitle', () => {
       overview: null,
       posterUrl: null,
       rating: null,
+      genres: [],
     });
   });
 
@@ -44,6 +50,22 @@ describe('parseTmdbTitle', () => {
     expect(
       parseTmdbTitle({ title: 'Unreleased', vote_average: 0, vote_count: 0 })?.rating,
     ).toBeNull();
+  });
+
+  it('keeps every genre in order and skips the nameless', () => {
+    expect(
+      parseTmdbTitle({
+        title: 'Alien',
+        genres: [
+          { name: 'Horror' },
+          { name: ' ' },
+          { name: 'Science Fiction' },
+          {},
+          { name: 'Thriller' },
+          { name: 'Mystery' },
+        ],
+      })?.genres,
+    ).toEqual(['Horror', 'Science Fiction', 'Thriller', 'Mystery']);
   });
 
   it.each([null, 'nope', {}, { title: '' }, { status_code: 34, success: false }])(

@@ -201,6 +201,18 @@ const quotePlot = (overview: string): string =>
     .map((line) => `> ${line}`)
     .join('\n');
 
+const MAX_STARS = 10;
+
+/**
+ * The score out of ten as a row of stars, rounded to the nearest whole one and
+ * filled up with empty ones. The plain glyphs rather than the ⭐ emoji, because
+ * there is no empty star emoji and the two glyphs line up at the same width.
+ */
+const starBar = (score: number): string => {
+  const filled = Math.min(MAX_STARS, Math.max(0, Math.round(score)));
+  return `${'★'.repeat(filled)}${'☆'.repeat(MAX_STARS - filled)}`;
+};
+
 const buildGameEmbed = (view: PickupView, strings: Strings): EmbedBuilder => {
   const embed = new EmbedBuilder()
     .setTitle(view.pickup.note === null ? strings.title : `${strings.title} — ${view.pickup.note}`)
@@ -260,7 +272,8 @@ const buildCinemaEmbed = (view: PickupView, strings: Strings): EmbedBuilder => {
       embed.setImage(movie.posterUrl);
     }
     if (movie.rating !== null) {
-      blocks.push(cinema.rating(movie.rating.score, movie.rating.votes));
+      const { score, votes } = movie.rating;
+      blocks.push(`${starBar(score)} ${cinema.rating(score, votes)}`);
     }
     if (movie.overview !== null) {
       blocks.push(quotePlot(movie.overview));

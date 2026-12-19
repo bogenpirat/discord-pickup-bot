@@ -813,8 +813,21 @@ describe('movie night rendering', () => {
       })?.description;
 
       expect(description).toMatch(
-        /^## 🕗 Vorstellung: .+\n\n⭐ \*\*8,2\*\*\/10 auf TMDB · 15\.234 Stimmen\n\n> Die Crew/,
+        /^## 🕗 Vorstellung: .+\n\n★★★★★★★★☆☆ \*\*8,2\*\*\/10 auf TMDB · 15\.234 Stimmen\n\n> Die Crew/,
       );
+    });
+
+    it.each([
+      [7.5, '★★★★★★★★☆☆'],
+      [7.49, '★★★★★★★☆☆☆'],
+      [0.2, '☆☆☆☆☆☆☆☆☆☆'],
+      [10, '★★★★★★★★★★'],
+    ])('rounds a score of %d to the stars %s', (score, stars) => {
+      const description = embedOf({
+        movie: { ...alien, overview: null, rating: { score, votes: 9 } },
+      })?.description;
+
+      expect(description?.startsWith(`${stars} **`)).toBe(true);
     });
 
     it('words and formats the score in English for an English server', () => {
@@ -825,7 +838,7 @@ describe('movie night rendering', () => {
         locale: 'en',
       }).embeds[0]?.toJSON().description;
 
-      expect(description).toContain('⭐ **7.0**/10 on TMDB · 1 vote');
+      expect(description).toContain('★★★★★★★☆☆☆ **7.0**/10 on TMDB · 1 vote');
     });
 
     it('leaves the text out when nothing else was written', () => {

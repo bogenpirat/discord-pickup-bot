@@ -244,7 +244,7 @@ const deCinema: CinemaStrings = {
   curtainUp: '🍿 Vorhang auf!',
   showtime: 'Vorstellung',
   rating: (score, votes) =>
-    `⭐ **${formatScore('de-DE', score)}**/10 auf TMDB · ${formatVotes('de-DE', votes)} ${votes === 1 ? 'Stimme' : 'Stimmen'}`,
+    `**${formatScore('de-DE', score)}**/10 auf TMDB · ${formatVotes('de-DE', votes)} ${votes === 1 ? 'Stimme' : 'Stimmen'}`,
   choice: { in: 'Ticket', out: 'Passe' },
   closeButton: 'Kasse schließen',
   openFooter: (screening) => `Vorstellung Nr. ${screening} · Ticket per Button lösen`,
@@ -277,7 +277,7 @@ const enCinema: CinemaStrings = {
   curtainUp: '🍿 Curtain up!',
   showtime: 'Showtime',
   rating: (score, votes) =>
-    `⭐ **${formatScore('en-US', score)}**/10 on TMDB · ${formatVotes('en-US', votes)} ${votes === 1 ? 'vote' : 'votes'}`,
+    `**${formatScore('en-US', score)}**/10 on TMDB · ${formatVotes('en-US', votes)} ${votes === 1 ? 'vote' : 'votes'}`,
   choice: { in: 'Ticket', out: 'Pass' },
   closeButton: 'Close box office',
   openFooter: (screening) => `Screening #${screening} · Grab a ticket below`,

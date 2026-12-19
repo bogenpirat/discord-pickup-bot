@@ -25,6 +25,8 @@ const ALIEN = {
   release_date: '1979-05-25',
   overview: 'Die Crew der Nostromo …',
   poster_path: '/alien.jpg',
+  vote_average: 8.2,
+  vote_count: 15000,
 };
 
 describe('createTmdbClient', () => {
@@ -39,6 +41,7 @@ describe('createTmdbClient', () => {
       year: 1979,
       overview: 'Die Crew der Nostromo …',
       posterUrl: 'https://image.tmdb.org/t/p/w500/alien.jpg',
+      rating: { score: 8.2, votes: 15000 },
     });
     expect(tmdb.requests).toHaveLength(1);
   });

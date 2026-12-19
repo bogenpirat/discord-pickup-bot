@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+/** TMDB's audience score: the mean of its users' votes, out of ten. */
+export interface MovieRating {
+  readonly score: number;
+  readonly votes: number;
+}
+
 /** What a movie night poster shows about its feature. */
 export interface MovieDetails {
   readonly title: string;
@@ -7,6 +13,8 @@ export interface MovieDetails {
   /** The plot outline, or null when TMDB has none in the asked-for language. */
   readonly overview: string | null;
   readonly posterUrl: string | null;
+  /** Null when nobody has voted yet, since TMDB then reports a score of 0. */
+  readonly rating: MovieRating | null;
 }
 
 /** w500 is sharp at the size Discord draws an embed's main image, without the weight of the original. */
@@ -23,6 +31,11 @@ const yearOf = (date: string | null | undefined): number | null => {
   return match === null ? null : Number(match[1]);
 };
 
+const ratingOf = (
+  score: number | null | undefined,
+  votes: number | null | undefined,
+): MovieRating | null => (score == null || votes == null || votes <= 0 ? null : { score, votes });
+
 const posterUrlOf = (path: string | null | undefined): string | null => {
   const trimmed = blankToNull(path);
   return trimmed === null || !trimmed.startsWith('/') ? null : `${POSTER_BASE_URL}${trimmed}`;
@@ -37,6 +50,8 @@ const titleSchema = z.object({
   first_air_date: z.string().nullish(),
   overview: z.string().nullish(),
   poster_path: z.string().nullish(),
+  vote_average: z.number().nullish(),
+  vote_count: z.number().nullish(),
 });
 
 type TmdbTitle = z.infer<typeof titleSchema>;
@@ -51,6 +66,7 @@ const toDetails = (raw: TmdbTitle): MovieDetails | null => {
     year: yearOf(raw.release_date) ?? yearOf(raw.first_air_date),
     overview: blankToNull(raw.overview),
     posterUrl: posterUrlOf(raw.poster_path),
+    rating: ratingOf(raw.vote_average, raw.vote_count),
   };
 };
 

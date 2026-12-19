@@ -10,12 +10,15 @@ describe('parseTmdbTitle', () => {
         release_date: '2024-02-27',
         overview: 'Follow the mythic journey of Paul Atreides.',
         poster_path: '/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg',
+        vote_average: 8.153,
+        vote_count: 6612,
       }),
     ).toEqual({
       title: 'Dune: Part Two',
       year: 2024,
       overview: 'Follow the mythic journey of Paul Atreides.',
       posterUrl: 'https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg',
+      rating: { score: 8.153, votes: 6612 },
     });
   });
 
@@ -28,7 +31,19 @@ describe('parseTmdbTitle', () => {
   it('turns what TMDB leaves blank into nothing', () => {
     expect(
       parseTmdbTitle({ title: 'Unreleased', release_date: '', overview: '  ', poster_path: null }),
-    ).toEqual({ title: 'Unreleased', year: null, overview: null, posterUrl: null });
+    ).toEqual({
+      title: 'Unreleased',
+      year: null,
+      overview: null,
+      posterUrl: null,
+      rating: null,
+    });
+  });
+
+  it('gives no rating while nobody has voted', () => {
+    expect(
+      parseTmdbTitle({ title: 'Unreleased', vote_average: 0, vote_count: 0 })?.rating,
+    ).toBeNull();
   });
 
   it.each([null, 'nope', {}, { title: '' }, { status_code: 34, success: false }])(

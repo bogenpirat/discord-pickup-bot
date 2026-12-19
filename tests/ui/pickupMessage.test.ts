@@ -762,6 +762,7 @@ describe('movie night rendering', () => {
       year: 1979,
       overview: 'Die Crew der *Nostromo* empfängt ein Notsignal.',
       posterUrl: 'https://image.tmdb.org/t/p/w500/alien.jpg',
+      rating: null,
       url: 'https://www.themoviedb.org/movie/348',
     };
 
@@ -804,6 +805,29 @@ describe('movie night rendering', () => {
       );
     });
 
+    it('shows the TMDB score between the showtime and the plot', () => {
+      const description = embedOf({
+        movie: { ...alien, rating: { score: 8.153, votes: 15234 } },
+        createdAt: Date.UTC(2026, 6, 27, 12, 0),
+        startsAt: Date.UTC(2026, 6, 27, 18, 30),
+      })?.description;
+
+      expect(description).toMatch(
+        /^## 🕗 Vorstellung: .+\n\n⭐ \*\*8,2\*\*\/10 auf TMDB · 15\.234 Stimmen\n\n> Die Crew/,
+      );
+    });
+
+    it('words and formats the score in English for an English server', () => {
+      const description = render({
+        pickup: cinema({ movie: { ...alien, rating: { score: 7, votes: 1 } } }),
+        responses: [],
+        mentionRoleId: null,
+        locale: 'en',
+      }).embeds[0]?.toJSON().description;
+
+      expect(description).toContain('⭐ **7.0**/10 on TMDB · 1 vote');
+    });
+
     it('leaves the text out when nothing else was written', () => {
       expect(embedOf({ note: null })?.description).not.toContain('💬');
     });
@@ -816,7 +840,9 @@ describe('movie night rendering', () => {
     });
 
     it('does without what TMDB does not know', () => {
-      const embed = embedOf({ movie: { ...alien, year: null, overview: null, posterUrl: null } });
+      const embed = embedOf({
+        movie: { ...alien, year: null, overview: null, posterUrl: null, rating: null },
+      });
 
       expect(embed?.title).toBe('🎞️ Alien');
       expect(embed?.image).toBeUndefined();

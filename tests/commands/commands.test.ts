@@ -1111,6 +1111,7 @@ describe('/cinema movie night', () => {
       year: 1979,
       overview: 'In space no one can hear you scream.',
       posterUrl: 'https://image.tmdb.org/t/p/w500/alien.jpg',
+      rating: { score: 8.2, votes: 15000 },
     };
 
     /** A TMDB that knows Alien and records what it was asked. */

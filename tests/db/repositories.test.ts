@@ -190,6 +190,7 @@ describe('pickupRepository', () => {
       year: 1979,
       overview: 'In space no one can hear you scream.',
       posterUrl: 'https://image.tmdb.org/t/p/w500/alien.jpg',
+      rating: { score: 8.2, votes: 15000 },
       url: 'https://www.themoviedb.org/movie/348',
     };
     const id = repository.create({

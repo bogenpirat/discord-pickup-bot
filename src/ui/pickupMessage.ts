@@ -230,7 +230,7 @@ const buildGameEmbed = (view: PickupView, strings: Strings): EmbedBuilder => {
  * first thing read rather than something to dig out from under the plot.
  *
  * A linked film takes over the title, links it to the film's page, and brings
- * its poster and plot. Whatever else the caller wrote follows the plot, and is
+ * its poster, its TMDB score and its plot. Whatever else the caller wrote follows the plot, and is
  * left out when the link and the time were all there was. The poster goes in
  * the image slot rather than the thumbnail, so it shows at full width; Discord
  * always draws that slot last, under the ticket columns.
@@ -258,6 +258,9 @@ const buildCinemaEmbed = (view: PickupView, strings: Strings): EmbedBuilder => {
     embed.setURL(movie.url);
     if (movie.posterUrl !== null) {
       embed.setImage(movie.posterUrl);
+    }
+    if (movie.rating !== null) {
+      blocks.push(cinema.rating(movie.rating.score, movie.rating.votes));
     }
     if (movie.overview !== null) {
       blocks.push(quotePlot(movie.overview));

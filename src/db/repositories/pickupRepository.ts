@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { MovieDetails } from '../../domain/movies/parseTmdb.ts';
+import type { MovieDetails, MovieRating } from '../../domain/movies/parseTmdb.ts';
 import { isPickupTheme, type PickupTheme } from '../../domain/pickupTheme.ts';
 import { asNullableNumber, asNullableText, asNumber, asText, type SqlRow } from '../rows.ts';
 
@@ -64,6 +64,12 @@ const toTheme = (value: unknown): PickupTheme => {
   return isPickupTheme(text) ? text : 'game';
 };
 
+const toRating = (row: SqlRow): MovieRating | null => {
+  const score = asNullableNumber(row['movie_rating']);
+  const votes = asNullableNumber(row['movie_votes']);
+  return score === null || votes === null ? null : { score, votes };
+};
+
 const toMovie = (row: SqlRow): PickupMovie | null => {
   const title = asNullableText(row['movie_title']);
   const url = asNullableText(row['movie_url']);
@@ -74,6 +80,7 @@ const toMovie = (row: SqlRow): PickupMovie | null => {
         year: asNullableNumber(row['movie_year']),
         overview: asNullableText(row['movie_overview']),
         posterUrl: asNullableText(row['movie_poster_url']),
+        rating: toRating(row),
         url,
       };
 };
@@ -98,8 +105,8 @@ export const createPickupRepository = (db: DatabaseSync): PickupRepository => {
   const insertStatement = db.prepare(
     `INSERT INTO pickups (guild_id, channel_id, theme, creator_id, starts_at, starts_at_text, note,
                           movie_title, movie_year, movie_overview, movie_poster_url, movie_url,
-                          status, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)`,
+                          movie_rating, movie_votes, status, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)`,
   );
   const attachStatement = db.prepare('UPDATE pickups SET message_id = ? WHERE id = ?');
   const byIdStatement = db.prepare('SELECT * FROM pickups WHERE id = ?');
@@ -133,6 +140,8 @@ export const createPickupRepository = (db: DatabaseSync): PickupRepository => {
         movie?.overview ?? null,
         movie?.posterUrl ?? null,
         movie?.url ?? null,
+        movie?.rating?.score ?? null,
+        movie?.rating?.votes ?? null,
         Date.now(),
       );
       return Number(result.lastInsertRowid);

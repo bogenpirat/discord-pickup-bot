@@ -105,6 +105,11 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE pickups ADD COLUMN movie_poster_url TEXT;
   ALTER TABLE pickups ADD COLUMN movie_url TEXT;
   `,
+  `
+  -- TMDB's audience score for the film, kept with the rest of what was looked up.
+  ALTER TABLE pickups ADD COLUMN movie_rating REAL;
+  ALTER TABLE pickups ADD COLUMN movie_votes INTEGER;
+  `,
 ];
 
 const readUserVersion = (db: DatabaseSync): number =>

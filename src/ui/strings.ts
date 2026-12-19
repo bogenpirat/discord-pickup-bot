@@ -34,6 +34,8 @@ export interface CinemaStrings extends PickupCallStrings {
   /** Sent alongside the role ping, ahead of the poster. */
   readonly curtainUp: string;
   readonly showtime: string;
+  /** TMDB's audience score out of ten, and how many votes it rests on. */
+  readonly rating: (score: number, votes: number) => string;
   readonly choice: Readonly<Record<CinemaChoice, string>>;
   readonly closeButton: string;
   readonly openFooter: (screening: number) => string;
@@ -227,11 +229,22 @@ export interface ConfigSummaryParts {
   readonly timezone: string;
 }
 
+/** One decimal, as TMDB shows it: "7,8" in German, "7.8" in English. */
+const formatScore = (locale: string, score: number): string =>
+  new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
+    score,
+  );
+
+const formatVotes = (locale: string, votes: number): string =>
+  new Intl.NumberFormat(locale).format(votes);
+
 const deCinema: CinemaStrings = {
   marquee: '🎬 FILMABEND',
   untitled: 'Überraschungsfilm',
   curtainUp: '🍿 Vorhang auf!',
   showtime: 'Vorstellung',
+  rating: (score, votes) =>
+    `⭐ **${formatScore('de-DE', score)}**/10 auf TMDB · ${formatVotes('de-DE', votes)} ${votes === 1 ? 'Stimme' : 'Stimmen'}`,
   choice: { in: 'Ticket', out: 'Passe' },
   closeButton: 'Kasse schließen',
   openFooter: (screening) => `Vorstellung Nr. ${screening} · Ticket per Button lösen`,
@@ -263,6 +276,8 @@ const enCinema: CinemaStrings = {
   untitled: 'Mystery feature',
   curtainUp: '🍿 Curtain up!',
   showtime: 'Showtime',
+  rating: (score, votes) =>
+    `⭐ **${formatScore('en-US', score)}**/10 on TMDB · ${formatVotes('en-US', votes)} ${votes === 1 ? 'vote' : 'votes'}`,
   choice: { in: 'Ticket', out: 'Pass' },
   closeButton: 'Close box office',
   openFooter: (screening) => `Screening #${screening} · Grab a ticket below`,

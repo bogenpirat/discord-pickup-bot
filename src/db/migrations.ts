@@ -118,6 +118,26 @@ export const MIGRATIONS: readonly string[] = [
   -- How long the film runs in minutes, so its calendar event can end with it.
   ALTER TABLE pickups ADD COLUMN movie_runtime INTEGER;
   `,
+  `
+  -- People with nicknames, each known in a server by a trigger word.
+  CREATE TABLE nick_people (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id     TEXT NOT NULL,
+    trigger_word TEXT NOT NULL,
+    created_by   TEXT NOT NULL,
+    created_at   INTEGER NOT NULL,
+    UNIQUE (guild_id, trigger_word)
+  );
+
+  CREATE TABLE nicknames (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    person_id INTEGER NOT NULL REFERENCES nick_people (id) ON DELETE CASCADE,
+    nickname  TEXT NOT NULL COLLATE NOCASE,
+    added_by  TEXT NOT NULL,
+    added_at  INTEGER NOT NULL,
+    UNIQUE (person_id, nickname)
+  );
+  `,
 ];
 
 const readUserVersion = (db: DatabaseSync): number =>

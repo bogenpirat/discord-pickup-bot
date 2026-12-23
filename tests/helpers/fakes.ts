@@ -3,6 +3,7 @@ import {
   ApplicationCommandOptionType,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
+  type Client,
   type CommandInteractionOption,
   type RepliableInteraction,
 } from 'discord.js';
@@ -218,6 +219,7 @@ export interface FakeCommandOptions extends FakeInteractionOptions {
   readonly roles?: Readonly<Record<string, { id: string } | null>>;
   readonly users?: Readonly<Record<string, { id: string } | null>>;
   readonly focused?: string;
+  readonly client?: Client;
   /** The channel the command was used in. */
   readonly channelId?: string;
   /** Channels `guild.channels.fetch` cannot resolve. */
@@ -335,6 +337,7 @@ export const createFakeCommandInteraction = (
 
   const interaction = {
     commandName: options.commandName ?? 'pickup',
+    client: options.client,
     locale: options.locale ?? 'de',
     guildId,
     channelId: invokedChannelId,

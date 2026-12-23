@@ -9,6 +9,9 @@ is posted, the bot reacts with 👀 and tracks the game's release date; once it 
 launches, it replies to that message announcing it, with the German-region price if Steam
 lists one.
 
+And it keeps lists of nicknames: write `!julian` in a message and the bot reposts it with one
+of Julian's nicknames in place of the trigger.
+
 German is the default language; English speakers get English command names and replies via
 Discord's own locale.
 
@@ -46,11 +49,18 @@ Discord's own locale.
 | `/last-private [riot-id]` | everyone | Same as `/last`, answered only to you |
 | `/wd <server-id>` | everyone | Live status of a Wardogs community server from wardogserverlist.com: players, map, sky, how long the round has been running, and the server's banner over the site's status card |
 | `/wd-private <server-id>` | everyone | Same as `/wd`, answered only to you |
+| `/nick-person hinzufügen <name>` | config access | Sets up a person with nicknames, along with the four commands below |
+| `/nick-person entfernen <name>` | config access | Deletes a person, their nicknames and their commands |
+| `/nick-person liste` | config access | Lists everyone who is set up |
+| `/add<name> <nick>` | everyone | Adds a nickname, for example `/addjulian Jules` |
+| `/del<name> <nick>` | everyone | Deletes a nickname |
+| `/list<name>` | everyone | Lists all nicknames, answered only to you |
+| `/get<name>` | everyone | Posts the next nickname to the channel |
 
 English clients see `/valo info:`, `/valo-time time:`, `/cinema info:`,
 `/cinema-time time:`,
-`/pickup-config channel|role|cinema-channel|cinema-role|timezone|emoji|show|admin-role|steam-channel|steam-list|steam-remove`
-and `/valo-account link|show|refresh|unlink`.
+`/pickup-config channel|role|cinema-channel|cinema-role|timezone|emoji|show|admin-role|steam-channel|steam-list|steam-remove`,
+`/valo-account link|show|refresh|unlink` and `/nick-person add|remove|list`.
 
 The `/valo-account`, `/valo-api` and `/elo` commands need `VALORANT_API_KEY` in `.env`.
 Without it they stay visible and say so when used; everything else works as before.
@@ -101,6 +111,35 @@ see whether the Valorant API is reachable and how much of the rate limit is left
 > `/pickup-config` and `/valo-api` intentionally carry no `default_member_permissions`,
 > because Discord would then *hide* them from power users and admin-role holders entirely.
 > They are visible to everyone and refuse at runtime instead.
+
+### Nicknames
+
+Set a person up once with `/nick-person hinzufügen julian`. That creates `/addjulian`,
+`/deljulian`, `/listjulian` and `/getjulian`, and makes `!julian` work in messages:
+
+```
+A writes:       hey !julian, what's happening
+the bot posts:  A: hey Jules, what's happening
+```
+
+The original is deleted. The copy keeps its files, stickers and reply, and mentions the same
+users, but never a role or `@everyone`.
+
+- **Matching** ignores case and works anywhere, even inside a word: `!julians` becomes the
+  nickname plus `s`. Where several names fit, the longest wins. Links are left alone.
+- **Which nickname** comes up is not drawn afresh each time. Every list is shuffled when the
+  bot starts and then walked through in order, by `/get…` and `!…` together, so nothing
+  repeats until all have had their turn. A new nickname goes in at a random position. Within
+  one message, a person keeps the same nickname.
+- **Names** may hold letters, digits and `_`, at most 28 characters.
+- **Files over the bot's upload limit** (10 MB, or 50 and 100 MB at boost levels 2 and 3) are
+  left out of the copy, so they are gone with the original.
+- **The original stays** as it was when the text would grow past 2000 characters, or when
+  the bot cannot post the copy or delete the original. The log says why.
+
+Discord allows 100 commands per server and each person takes four. With
+`DISCORD_DEV_GUILD_ID` set, the bot's own commands count towards that too, which leaves room
+for about 20 people.
 
 ### `/valo`
 
@@ -300,11 +339,11 @@ Still on the **Bot** tab:
 | **Requires OAuth2 Code Grant** | **Off** | Leave off, or invites will fail. |
 | **Presence Intent** | **Off** | Not used. |
 | **Server Members Intent** | **Off** | Not used. |
-| **Message Content Intent** | **On** | Needed to detect Steam store links posted in the watched channel. |
+| **Message Content Intent** | **On** | Needed to detect Steam store links and nickname triggers like `!julian`. |
 
 Presence and Server Members stay **off**. Message Content Intent is **on**, since the bot
-needs to read message text to detect Steam links in the configured channel — it only
-inspects messages posted in that one channel, nothing else. This is a privileged intent:
+needs to read message text: for Steam links in the one configured channel, and for nickname
+triggers in every channel it can see. It stores none of that text. This is a privileged intent:
 bots in fewer than 100 servers can turn it on freely (as above), but growing past 100
 servers requires Discord to review and approve it first.
 
@@ -326,21 +365,24 @@ Open **OAuth2 → OAuth2 URL Generator**.
 - `bot`
 - `applications.commands` — required for slash commands; without it `/valo` never appears
 
-**Bot Permissions** — tick exactly these five:
+**Bot Permissions** — tick exactly these eight:
 
 | Permission | Bit | Needed for |
 |---|---|---|
 | View Channel | 1024 | Seeing the channels pickups are called in, plus the Steam-watch channel |
 | Send Messages | 2048 | Posting the pickup call and Steam release announcements |
 | Embed Links | 16384 | The embeds holding the tally and the release announcement — without it those messages post empty |
+| Attach Files | 32768 | Carrying files over when a message with a nickname trigger is reposted |
+| Read Message History | 65536 | Posting such a copy as a reply when the original was one |
+| Manage Messages | 8192 | Deleting the original of a reposted message; without it, nothing is reposted |
 | Add Reactions | 64 | Reacting 👀 on a message once the bot starts watching its Steam link |
 | Mention @everyone, @here, and All Roles | 131072 | Pinging a role that is not itself mentionable (see below) |
 
-That totals **`150592`**. Copy the generated URL at the bottom of the page, or build it
+That totals **`257088`**. Copy the generated URL at the bottom of the page, or build it
 yourself — substitute your Application ID:
 
 ```
-https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot%20applications.commands&permissions=150592
+https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot%20applications.commands&permissions=257088
 ```
 
 Open the URL, pick your server, **Authorize**. You need **Manage Server** on that server
@@ -350,8 +392,11 @@ to add a bot.
 > configured role, so it can never ping `@everyone` or anyone else regardless of what it
 > holds. Discord still requires *Mention All Roles* to ping a role whose own
 > "Allow anyone to @mention this role" setting is off. If you would rather not grant it,
-> use permission integer **`19456`** instead and turn on that setting in
+> use permission integer **`125952`** instead and turn on that setting in
 > **Server Settings → Roles → your role** — the ping then works without it.
+
+If the bot is already on your server, there is no need to invite it again: add the missing
+permissions to its role under **Server Settings → Roles**.
 
 ### 7. Grant access to the target channel
 
@@ -475,6 +520,7 @@ Everything above can also be set from the [web console](#the-web-console) instea
 | Bot online but `/valo` says it cannot write | Channel permission override in this channel *and* in the fallback channel — see step 7 |
 | Message posts but the role is not pinged | Missing *Mention All Roles*, and the role is not mentionable — see step 6 |
 | Embed missing, message looks empty | *Embed Links* not granted |
+| `!name` stays, or a copy appears and vanishes again | *Manage Messages* not granted — see step 6. The log names the exact reason |
 
 ### Following the Steam watcher
 
@@ -827,7 +873,7 @@ the bot over its quota — it just queues behind everything else.
 src/domain/     pure logic: time parsing, calendar links, response transitions (no discord.js, no SQL)
 src/db/         schema, migrations, repositories
 src/ui/         renders domain values into Discord messages, de/en strings
-src/discord/    client, custom ids, command and button dispatch
+src/discord/    client, custom ids, command and button dispatch, message listeners
 src/http/       the bot's own web server: socket, route table, one route per file
 src/http/admin/ the web console: login, sessions, settings form, pages, de/en strings
 src/commands/   one file per slash command

@@ -54,6 +54,9 @@ describe('createAppContext', () => {
     );
     expect(context.riotAccounts.find('u1')?.puuid).toBe('puuid-1');
 
+    const person = context.nicknames.addPerson('guild-1', 'julian', 'u1', 1_000);
+    expect(context.nicknames.findPerson('guild-1', 'julian')).toEqual(person);
+
     // No key configured in this wiring, so the client is absent by design.
     expect(context.valorant).toBeNull();
 
@@ -96,6 +99,7 @@ describe('registries', () => {
       'last-private',
       'wd',
       'wd-private',
+      'nick-person',
     ]);
     expect(new Set(names).size).toBe(names.length);
   });
@@ -154,6 +158,20 @@ describe('registries', () => {
     expect(shapeOf('cinema-time')).toEqual(shapeOf('valo-time'));
   });
 
+  it('dispatches the commands of a person set up while running', async () => {
+    const context = createTestContext();
+    context.nicknames.addPerson('guild-1', 'julian', 'user-1', 0);
+    const fake = createFakeCommandInteraction({
+      commandName: 'addjulian',
+      strings: { nick: 'Jules' },
+    });
+
+    await buildCommandRegistry().dispatch(fake.interaction, context);
+
+    const person = context.nicknames.findPerson('guild-1', 'julian');
+    expect(person && context.nicknames.listNicknames(person)).toEqual(['Jules']);
+  });
+
   it('exposes a serialisable definition per command', () => {
     for (const definition of buildCommandRegistry().definitions) {
       expect(definition.name).toBeTruthy();
@@ -193,7 +211,7 @@ describe('registries', () => {
     expect(names['cinema-role']).toBe('kino-rolle');
   });
 
-  it.each(['pickup-config', 'valo-api'])(
+  it.each(['pickup-config', 'valo-api', 'nick-person'])(
     'does not gate /%s behind default member permissions',
     (name) => {
       const command = COMMANDS.find((entry) => entry.name === name);

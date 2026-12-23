@@ -4,6 +4,7 @@ import {
   createGuildSettingsRepository,
   type GuildSettingsRepository,
 } from '../db/repositories/guildSettingsRepository.ts';
+import { createNicknameRepository } from '../db/repositories/nicknameRepository.ts';
 import {
   createPickupRepository,
   type PickupRepository,
@@ -26,6 +27,7 @@ import type { TmdbClient } from '../tmdb/client.ts';
 import type { ValorantClient } from '../valorant/client.ts';
 import { type ContentCatalog, createContentCatalog } from '../valorant/contentCatalog.ts';
 import { createWardogsClient, type WardogsClient } from '../wardogs/client.ts';
+import { createNicknameBook, type NicknameBook } from './nicknameBook.ts';
 
 export interface AppContext {
   readonly db: DatabaseSync;
@@ -34,6 +36,7 @@ export interface AppContext {
   readonly responses: ResponseRepository;
   readonly steamWatches: SteamWatchRepository;
   readonly riotAccounts: RiotAccountRepository;
+  readonly nicknames: NicknameBook;
   readonly mutex: KeyedMutex;
   readonly logger: Logger;
   /** Records what members trigger. Disabled unless an audit log path is configured. */
@@ -71,6 +74,7 @@ export const createAppContext = (
   responses: createResponseRepository(db),
   steamWatches: createSteamWatchRepository(db),
   riotAccounts: createRiotAccountRepository(db),
+  nicknames: createNicknameBook(createNicknameRepository(db)),
   mutex: createKeyedMutex(),
   logger,
   audit,

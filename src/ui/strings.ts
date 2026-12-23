@@ -53,8 +53,29 @@ export interface CinemaStrings extends PickupCallStrings {
   readonly configRoleCleared: string;
 }
 
+/** Everything the nickname commands say. */
+export interface NickStrings {
+  readonly invalidTrigger: (value: string, maxLength: number) => string;
+  readonly personExists: (trigger: string) => string;
+  readonly personAdded: (trigger: string) => string;
+  readonly tooManyCommands: string;
+  readonly registrationFailed: (trigger: string) => string;
+  readonly personRemoved: (trigger: string) => string;
+  readonly unknownPerson: (trigger: string) => string;
+  readonly noPeople: string;
+  readonly personEntry: (trigger: string, nicknames: number) => string;
+  readonly emptyNickname: string;
+  readonly nicknameAdded: (trigger: string, nickname: string) => string;
+  readonly nicknameExists: (trigger: string, nickname: string) => string;
+  readonly nicknameRemoved: (trigger: string, nickname: string) => string;
+  readonly nicknameNotFound: (trigger: string, nickname: string) => string;
+  readonly noNicknames: (trigger: string) => string;
+  readonly listHeading: (trigger: string, nicknames: number) => string;
+}
+
 export interface Strings extends PickupCallStrings {
   readonly cinema: CinemaStrings;
+  readonly nick: NickStrings;
   readonly choice: Readonly<Record<PickupChoice, string>>;
   readonly closeButton: string;
   readonly calendarTitle: (guildName: string | null) => string;
@@ -317,8 +338,34 @@ const enCinema: CinemaStrings = {
   configRoleCleared: 'Movie nights will not mention a role any more.',
 };
 
+const deNick: NickStrings = {
+  invalidTrigger: (value, maxLength) =>
+    `„${value}“ geht nicht als Name. Erlaubt sind Buchstaben, Ziffern und \`_\`, höchstens ${maxLength} Zeichen.`,
+  personExists: (trigger) => `**${trigger}** gibt es schon.`,
+  personAdded: (trigger) =>
+    `**${trigger}** ist angelegt. Spitznamen kommen mit \`/add${trigger}\` dazu, danach funktioniert \`!${trigger}\` in Nachrichten.`,
+  tooManyCommands:
+    'Discord erlaubt nur 100 Befehle pro Server, und jede Person braucht vier davon. Entferne erst jemanden mit `/nick-person entfernen`.',
+  registrationFailed: (trigger) =>
+    `Ich konnte die Befehle für **${trigger}** nicht bei Discord anlegen. Bitte versuch es später noch einmal.`,
+  personRemoved: (trigger) => `**${trigger}** und alle zugehörigen Spitznamen sind gelöscht.`,
+  unknownPerson: (trigger) => `**${trigger}** kenne ich nicht.`,
+  noPeople: 'Es ist noch niemand angelegt.',
+  personEntry: (trigger, nicknames) =>
+    `- **${trigger}** · ${nicknames} ${nicknames === 1 ? 'Spitzname' : 'Spitznamen'}`,
+  emptyNickname: 'Der Spitzname darf nicht leer sein.',
+  nicknameAdded: (trigger, nickname) => `**${trigger}** heißt jetzt auch „${nickname}“.`,
+  nicknameExists: (trigger, nickname) => `„${nickname}“ steht bei **${trigger}** schon.`,
+  nicknameRemoved: (trigger, nickname) => `„${nickname}“ ist bei **${trigger}** gelöscht.`,
+  nicknameNotFound: (trigger, nickname) => `„${nickname}“ steht bei **${trigger}** nicht.`,
+  noNicknames: (trigger) =>
+    `**${trigger}** hat noch keine Spitznamen. Leg einen mit \`/add${trigger}\` an.`,
+  listHeading: (trigger, nicknames) => `Spitznamen von **${trigger}** (${nicknames}):`,
+};
+
 const de: Strings = {
   cinema: deCinema,
+  nick: deNick,
   choice: { in: 'Dabei', later: 'Später', out: 'Raus' },
   closeButton: 'Schließen',
   calendarTitle: (guildName) =>
@@ -473,8 +520,33 @@ const de: Strings = {
   wdJoinServerPage: 'Serverseite',
 };
 
+const enNick: NickStrings = {
+  invalidTrigger: (value, maxLength) =>
+    `"${value}" does not work as a name. Use letters, digits and \`_\`, at most ${maxLength} characters.`,
+  personExists: (trigger) => `**${trigger}** already exists.`,
+  personAdded: (trigger) =>
+    `**${trigger}** is set up. Add nicknames with \`/add${trigger}\`; after that, \`!${trigger}\` works in messages.`,
+  tooManyCommands:
+    'Discord allows only 100 commands per server, and each person needs four of them. Remove someone with `/nick-person remove` first.',
+  registrationFailed: (trigger) =>
+    `I could not register the commands for **${trigger}** with Discord. Please try again later.`,
+  personRemoved: (trigger) => `**${trigger}** and all their nicknames are deleted.`,
+  unknownPerson: (trigger) => `I do not know **${trigger}**.`,
+  noPeople: 'Nobody has been set up yet.',
+  personEntry: (trigger, nicknames) =>
+    `- **${trigger}** · ${nicknames} ${nicknames === 1 ? 'nickname' : 'nicknames'}`,
+  emptyNickname: 'The nickname cannot be empty.',
+  nicknameAdded: (trigger, nickname) => `**${trigger}** is now also called "${nickname}".`,
+  nicknameExists: (trigger, nickname) => `**${trigger}** already has "${nickname}".`,
+  nicknameRemoved: (trigger, nickname) => `Deleted "${nickname}" from **${trigger}**.`,
+  nicknameNotFound: (trigger, nickname) => `**${trigger}** has no nickname "${nickname}".`,
+  noNicknames: (trigger) => `**${trigger}** has no nicknames yet. Add one with \`/add${trigger}\`.`,
+  listHeading: (trigger, nicknames) => `Nicknames of **${trigger}** (${nicknames}):`,
+};
+
 const en: Strings = {
   cinema: enCinema,
+  nick: enNick,
   choice: { in: 'In', later: 'Later', out: 'Out' },
   closeButton: 'Close',
   calendarTitle: (guildName) =>

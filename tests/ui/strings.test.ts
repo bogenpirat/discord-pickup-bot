@@ -51,6 +51,28 @@ describe('string tables', () => {
 
     expect(strings.configAdminRoleSaved('r2')).toContain('<@&r2>');
 
+    expect(strings.nick.invalidTrigger('a b', 28)).toContain('28');
+    for (const template of [
+      strings.nick.personExists,
+      strings.nick.personAdded,
+      strings.nick.registrationFailed,
+      strings.nick.personRemoved,
+      strings.nick.unknownPerson,
+      strings.nick.noNicknames,
+    ]) {
+      expect(template('julian')).toContain('julian');
+    }
+    for (const template of [
+      strings.nick.nicknameAdded,
+      strings.nick.nicknameExists,
+      strings.nick.nicknameRemoved,
+      strings.nick.nicknameNotFound,
+    ]) {
+      expect(template('julian', 'Jules')).toMatch(/julian.*Jules|Jules.*julian/);
+    }
+    expect(strings.nick.personEntry('julian', 1)).not.toBe(strings.nick.personEntry('julian', 2));
+    expect(strings.nick.listHeading('julian', 7)).toContain('7');
+
     expect(strings.configEmojiSaved('Dabei', '🔥')).toContain('🔥');
     expect(strings.configEmojiReset('Dabei', '✅')).toContain('✅');
     expect(strings.invalidEmoji('nope')).toContain('nope');

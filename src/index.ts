@@ -10,6 +10,8 @@ import { openDatabase } from './db/database.ts';
 import { createAdminSessionRepository } from './db/repositories/adminSessionRepository.ts';
 import { createClient } from './discord/client.ts';
 import { createGuildDirectory } from './discord/guildDirectory.ts';
+import { syncNickCommands } from './discord/nickCommandRegistrar.ts';
+import { createNicknameListener } from './discord/nicknameListener.ts';
 import { createSteamLinkListener } from './discord/steamLinkListener.ts';
 import { createLoginThrottle } from './http/admin/loginThrottle.ts';
 import { adminConsoleRoutes } from './http/admin/routes.ts';
@@ -101,6 +103,7 @@ client.once(Events.ClientReady, (ready) => {
   logger.info({ user: ready.user.tag, guilds: ready.guilds.cache.size }, 'logged in');
   beat();
   void steamPoller.runNow();
+  void syncNickCommands(ready, context);
 
   // One request, once, for names the API otherwise leaves as bare uuids. The
   // dump describes the game build, so it goes stale with a patch rather than
@@ -203,6 +206,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 });
 
 client.on(Events.MessageCreate, createSteamLinkListener(context, steamClient));
+client.on(Events.MessageCreate, createNicknameListener(context));
 
 client.on(Events.Error, (error) => {
   logger.error({ err: error }, 'discord client error');

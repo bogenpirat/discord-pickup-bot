@@ -4,6 +4,8 @@ import { cinemaCommand } from '../commands/cinema.ts';
 import { cinemaTimeCommand } from '../commands/cinemaTime.ts';
 import { eloCommand, eloPrivateCommand } from '../commands/elo.ts';
 import { lastCommand, lastPrivateCommand } from '../commands/last.ts';
+import { nickCommandFor } from '../commands/nick.ts';
+import { nickPersonCommand } from '../commands/nickPerson.ts';
 import { pickupConfigCommand } from '../commands/pickupConfig.ts';
 import { valoCommand } from '../commands/valo.ts';
 import { valoAccountCommand } from '../commands/valoAccount.ts';
@@ -33,9 +35,11 @@ export const COMMANDS: readonly SlashCommand[] = [
   lastPrivateCommand,
   wdCommand,
   wdPrivateCommand,
+  nickPersonCommand,
 ];
 
-export const buildCommandRegistry = (): CommandRegistry => createCommandRegistry(COMMANDS);
+export const buildCommandRegistry = (): CommandRegistry =>
+  createCommandRegistry(COMMANDS, nickCommandFor);
 
 export const buildButtonRegistry = (): ButtonRegistry =>
   createButtonRegistry({ respond: handleRespond, close: handleClose });

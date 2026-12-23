@@ -15,14 +15,22 @@ export interface CommandRegistry {
   dispatchAutocomplete(interaction: AutocompleteInteraction, context: AppContext): Promise<void>;
 }
 
-export const createCommandRegistry = (commands: readonly SlashCommand[]): CommandRegistry => {
+/**
+ * `findDynamic` resolves commands that are registered while the bot runs, so
+ * they are in neither the list nor the definitions.
+ */
+export const createCommandRegistry = (
+  commands: readonly SlashCommand[],
+  findDynamic: (name: string) => SlashCommand | undefined = () => undefined,
+): CommandRegistry => {
   const byName = new Map(commands.map((command) => [command.name, command]));
+  const find = (name: string): SlashCommand | undefined => byName.get(name) ?? findDynamic(name);
 
   return {
     definitions: commands.map((command) => command.definition),
 
     dispatch: async (interaction, context) => {
-      const command = byName.get(interaction.commandName);
+      const command = find(interaction.commandName);
       if (command === undefined) {
         return;
       }
@@ -42,7 +50,7 @@ export const createCommandRegistry = (commands: readonly SlashCommand[]): Comman
     },
 
     dispatchAutocomplete: async (interaction, context) => {
-      const command = byName.get(interaction.commandName);
+      const command = find(interaction.commandName);
       if (command?.autocomplete === undefined) {
         return;
       }

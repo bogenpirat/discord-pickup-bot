@@ -52,9 +52,9 @@ Discord's own locale.
 | `/nick-person hinzufügen <name>` | config access | Sets up a person with nicknames, along with the four commands below |
 | `/nick-person entfernen <name>` | config access | Deletes a person, their nicknames and their commands |
 | `/nick-person liste` | config access | Lists everyone who is set up |
-| `/add<name> <nick>` | everyone | Adds a nickname, for example `/addjulian Jules` |
-| `/del<name> <nick>` | everyone | Deletes a nickname |
-| `/list<name>` | everyone | Lists all nicknames, answered only to you |
+| `/add<name> <nick>` | everyone | Adds a nickname, for example `/addjulian Jules`, and tells the channel |
+| `/del<name> <nick>` | everyone | Deletes a nickname and tells the channel |
+| `/list<name>` | everyone | Lists all nicknames in the channel |
 | `/get<name>` | everyone | Posts the next nickname to the channel |
 
 English clients see `/valo info:`, `/valo-time time:`, `/cinema info:`,

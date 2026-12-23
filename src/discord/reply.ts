@@ -31,3 +31,21 @@ export const replyEphemeralLines = async (
     await replyEphemeral(interaction, chunk);
   }
 };
+
+/**
+ * Answers for the whole channel to see, over as many messages as the lines
+ * take. Pings nobody: the text may hold whatever a member typed in.
+ */
+export const replyPublicLines = async (
+  interaction: RepliableInteraction,
+  lines: readonly string[],
+): Promise<void> => {
+  for (const content of chunkLines(lines, MAX_MESSAGE_LENGTH)) {
+    const payload = { content, allowedMentions: { parse: [] } };
+    if (interaction.deferred || interaction.replied) {
+      await interaction.followUp(payload);
+    } else {
+      await interaction.reply(payload);
+    }
+  }
+};

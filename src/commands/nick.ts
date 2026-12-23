@@ -5,7 +5,7 @@ import {
 } from 'discord.js';
 import type { AppContext } from '../app/context.ts';
 import type { NickPerson } from '../db/repositories/nicknameRepository.ts';
-import { replyEphemeral, replyEphemeralLines } from '../discord/reply.ts';
+import { replyEphemeral, replyPublicLines } from '../discord/reply.ts';
 import type { SlashCommand } from '../discord/types.ts';
 import {
   NICK_ACTIONS,
@@ -22,6 +22,7 @@ const MAX_NICKNAME_LENGTH = 80;
 
 const MAX_CHOICES = 25;
 
+/** Results go to the channel; a refusal is only for whoever ran the command. */
 type NickHandler = (
   interaction: ChatInputCommandInteraction,
   context: AppContext,
@@ -44,23 +45,21 @@ const addNickname: NickHandler = async (interaction, context, person, strings) =
     interaction.user.id,
     context.now().epochMilliseconds,
   );
-  await replyEphemeral(
-    interaction,
-    added
-      ? strings.nicknameAdded(person.trigger, nickname)
-      : strings.nicknameExists(person.trigger, nickname),
-  );
+  if (!added) {
+    await replyEphemeral(interaction, strings.nicknameExists(person.trigger, nickname));
+    return;
+  }
+  await replyPublicLines(interaction, [strings.nicknameAdded(person.trigger, nickname)]);
 };
 
 const deleteNickname: NickHandler = async (interaction, context, person, strings) => {
   const nickname = readNickname(interaction);
   const removed = context.nicknames.removeNickname(person, nickname);
-  await replyEphemeral(
-    interaction,
-    removed === null
-      ? strings.nicknameNotFound(person.trigger, nickname)
-      : strings.nicknameRemoved(person.trigger, removed),
-  );
+  if (removed === null) {
+    await replyEphemeral(interaction, strings.nicknameNotFound(person.trigger, nickname));
+    return;
+  }
+  await replyPublicLines(interaction, [strings.nicknameRemoved(person.trigger, removed)]);
 };
 
 const listNicknames: NickHandler = async (interaction, context, person, strings) => {
@@ -69,7 +68,7 @@ const listNicknames: NickHandler = async (interaction, context, person, strings)
     await replyEphemeral(interaction, strings.noNicknames(person.trigger));
     return;
   }
-  await replyEphemeralLines(interaction, [
+  await replyPublicLines(interaction, [
     strings.listHeading(person.trigger, nicknames.length),
     ...nicknames.map((nickname) => `- ${nickname}`),
   ]);
@@ -81,8 +80,7 @@ const getNickname: NickHandler = async (interaction, context, person, strings) =
     await replyEphemeral(interaction, strings.noNicknames(person.trigger));
     return;
   }
-  // A nickname is whatever a member typed in, so it must not ping anyone.
-  await interaction.reply({ content: nickname, allowedMentions: { parse: [] } });
+  await replyPublicLines(interaction, [nickname]);
 };
 
 const HANDLERS: Readonly<Record<NickAction, NickHandler>> = {

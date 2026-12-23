@@ -8,6 +8,7 @@ import {
   createFakeCommandInteraction,
   createTestContext,
   type FakeCommandOptions,
+  type RecordedCall,
 } from '../helpers/fakes.ts';
 
 const setUp = (...nicknames: string[]) => {
@@ -26,6 +27,12 @@ const commandNamed = (name: string): SlashCommand => {
   }
   return command;
 };
+
+const isPublic = (fake: { calls: readonly RecordedCall[] }) =>
+  fake.calls.every(({ payload }) => {
+    const { flags, allowedMentions } = payload as Record<string, unknown>;
+    return flags === undefined && JSON.stringify(allowedMentions) === '{"parse":[]}';
+  });
 
 const run = async (name: string, context: AppContext, options: FakeCommandOptions = {}) => {
   const fake = createFakeCommandInteraction({ commandName: name, locale: 'en-US', ...options });
@@ -61,6 +68,7 @@ describe('nick commands', () => {
     const again = await run('addjulian', context, { strings: { nick: 'the man' } });
 
     expect(added.messages()[0]).toContain('The Man');
+    expect([isPublic(added), isPublic(again)]).toEqual([true, false]);
     expect(again.messages()[0]).toContain('already has');
     expect(context.nicknames.listNicknames(person)).toEqual(['The Man']);
   });
@@ -81,6 +89,7 @@ describe('nick commands', () => {
     const missing = await run('deljulian', context, { strings: { nick: 'jules' } });
 
     expect(deleted.messages()[0]).toContain('Deleted "Jules"');
+    expect([isPublic(deleted), isPublic(missing)]).toEqual([true, false]);
     expect(missing.messages()[0]).toContain('no nickname');
     expect(context.nicknames.listNicknames(person)).toEqual([]);
   });
@@ -93,6 +102,7 @@ describe('nick commands', () => {
 
     const messages = fake.messages();
     expect(messages.length).toBeGreaterThan(1);
+    expect(isPublic(fake)).toBe(true);
     expect(Math.max(...messages.map(({ length }) => length))).toBeLessThanOrEqual(2000);
     for (const nickname of nicknames) {
       expect(messages.join('\n')).toContain(nickname);

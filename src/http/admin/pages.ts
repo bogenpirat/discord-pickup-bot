@@ -13,6 +13,7 @@ import {
   guildPath,
   loginPath,
   logoutPath,
+  nicknamesPath,
   steamWatchRemovePath,
 } from './paths.ts';
 import type { FormField, FormProblems, SettingsDraft } from './settingsForm.ts';
@@ -91,11 +92,32 @@ button.quiet:hover { color: var(--text); }
 .avatar img { width: 100%; height: 100%; }
 .heading { display: flex; align-items: center; gap: 12px; margin: 8px 0 20px; }
 .back { font-size: 14px; }
+.tabs { display: flex; gap: 4px; margin: 0 0 20px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tabs a { padding: 9px 14px; border-bottom: 2px solid transparent; color: var(--muted);
+          font-weight: 600; text-decoration: none; white-space: nowrap; }
+.tabs a:hover { color: var(--text); }
+.tabs a[aria-current] { border-bottom-color: var(--accent); color: var(--text); }
+.tabs a:focus-visible { outline-offset: -2px; }
 .watches { margin: 0 0 12px; padding: 0; list-style: none; }
 .watches li { display: flex; align-items: center; justify-content: space-between; gap: 12px;
               padding: 10px 0; border-top: 1px solid var(--line); }
 .watches li:first-child { border-top: 0; }
 .watches .when { display: block; color: var(--muted); font-size: 13px; }
+.inline { display: flex; gap: 8px; }
+.inline input { min-width: 0; }
+.nicks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.nicks li { display: flex; align-items: center; max-width: 100%; background: var(--raised);
+            border: 1px solid var(--line); border-radius: 8px; }
+.nicks span { min-width: 0; padding: 4px 0 4px 10px; overflow-wrap: anywhere; }
+button.cross { padding: 4px 10px; background: transparent; color: var(--muted); font-size: 17px; line-height: 1.4; }
+button.cross:hover { color: var(--bad); }
+button.danger { background: var(--bad-bg); color: var(--bad); }
+.warn { color: var(--bad); font-weight: 600; }
+details { border-top: 1px solid var(--line); }
+summary { padding: 10px 0; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; }
+summary:hover { color: var(--text); }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+details > .hint { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
 .empty { margin: 0 0 14px; color: var(--muted); }
 code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
 `;
@@ -110,7 +132,7 @@ interface LayoutOptions {
   readonly body: string;
 }
 
-const layout = (options: LayoutOptions): string => {
+export const layout = (options: LayoutOptions): string => {
   const signOut =
     options.csrfToken === undefined
       ? ''
@@ -134,10 +156,10 @@ ${options.body}
 </html>`;
 };
 
-const csrfInput = (token: string): string =>
+export const csrfInput = (token: string): string =>
   `<input type="hidden" name="csrf" value="${escapeHtml(token)}">`;
 
-const flash = (kind: 'ok' | 'bad', message: string): string =>
+export const flash = (kind: 'ok' | 'bad', message: string): string =>
   `<p class="flash ${kind}" role="${kind === 'ok' ? 'status' : 'alert'}">${escapeHtml(message)}</p>`;
 
 export interface LoginPageView {
@@ -192,6 +214,22 @@ export const serverListPage = (view: ServerListView): string =>
       )
       .join('')}</ul>`,
   });
+
+export type GuildTab = 'settings' | 'nicknames';
+
+/** The top of every page about one server: the way back, its name, and the tabs. */
+export const guildHeader = (
+  guild: DirectoryGuild,
+  strings: ConsoleStrings,
+  current: GuildTab,
+): string => {
+  const tab = (id: GuildTab, path: string): string =>
+    `<a href="${path}"${id === current ? ' aria-current="page"' : ''}>${escapeHtml(strings.tabs[id])}</a>`;
+
+  return `<a class="back" href="${ADMIN_BASE_PATH}/">← ${escapeHtml(strings.allServers)}</a>
+<div class="heading">${avatar(guild)}<h1>${escapeHtml(guild.name)}</h1></div>
+<nav class="tabs" aria-label="${escapeHtml(strings.tabsLabel)}">${tab('settings', guildPath(guild.id))}${tab('nicknames', nicknamesPath(guild.id))}</nav>`;
+};
 
 export interface GuildPageView {
   readonly locale: AppLocale;
@@ -273,7 +311,7 @@ const channelOptions = (channels: readonly DirectoryChannel[], strings: ConsoleS
 const roleOptions = (roles: readonly DirectoryRole[]): Option[] =>
   roles.map((role) => ({ value: role.id, label: `@${role.name}` }));
 
-const section = (heading: string, intro: string | null, body: string): string =>
+export const section = (heading: string, intro: string | null, body: string): string =>
   `<section class="card"><header><h2>${escapeHtml(heading)}</h2>${intro === null ? '' : `<p>${escapeHtml(intro)}</p>`}</header>${body}</section>`;
 
 const watchList = (view: GuildPageView): string => {
@@ -322,8 +360,7 @@ export const guildPage = (view: GuildPageView): string => {
     strings,
     title: guild.name,
     csrfToken: view.csrfToken,
-    body: `<a class="back" href="${ADMIN_BASE_PATH}/">← ${escapeHtml(strings.allServers)}</a>
-<div class="heading">${avatar(guild)}<h1>${escapeHtml(guild.name)}</h1></div>
+    body: `${guildHeader(guild, strings, 'settings')}
 ${notice}
 <form method="post" action="${guildPath(guild.id)}">
 ${csrfInput(view.csrfToken)}

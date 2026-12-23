@@ -1,117 +1,26 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createAdminSessionRepository } from '../../../src/db/repositories/adminSessionRepository.ts';
-import type { DirectoryGuildDetail, GuildDirectory } from '../../../src/discord/guildDirectory.ts';
+import { createNickPeople } from '../../../src/discord/nickPeople.ts';
 import { createLoginThrottle } from '../../../src/http/admin/loginThrottle.ts';
 import { adminConsoleRoutes, SESSION_TTL_MS } from '../../../src/http/admin/routes.ts';
 import { resolveRequest } from '../../../src/http/router.ts';
 import { pickupCalendarRoute } from '../../../src/http/routes/pickupCalendar.ts';
-import type { HttpResponse } from '../../../src/http/types.ts';
-import { hashPassword } from '../../../src/lib/password.ts';
+import { createFakeCommandClient } from '../../helpers/commandClient.ts';
+import {
+  accounts,
+  BASE,
+  directory,
+  GENERAL,
+  GUILD,
+  KINO_ROLE,
+  NEWS,
+  PASSWORD,
+  passwordHash,
+  setup,
+  USERNAME,
+  VALO_ROLE,
+} from '../../helpers/console.ts';
 import { createTestContext, silentLogger } from '../../helpers/fakes.ts';
-
-const BASE = 'https://e.cthia.net';
-const USERNAME = 'julian';
-const PASSWORD = 'correct horse battery staple';
-
-const GUILD = '111111111111111111';
-const GENERAL = '222222222222222221';
-const NEWS = '222222222222222222';
-const VALO_ROLE = '333333333333333331';
-const KINO_ROLE = '333333333333333332';
-
-const GUILD_DETAIL: DirectoryGuildDetail = {
-  id: GUILD,
-  name: 'Test <Guild>',
-  iconUrl: null,
-  channels: [
-    { id: GENERAL, name: 'general', kind: 'text' },
-    { id: NEWS, name: 'news', kind: 'announcement' },
-  ],
-  roles: [
-    { id: VALO_ROLE, name: 'Valo' },
-    { id: KINO_ROLE, name: 'Kino' },
-  ],
-};
-
-const directory: GuildDirectory = {
-  list: () => [GUILD_DETAIL],
-  find: (guildId) => (guildId === GUILD ? GUILD_DETAIL : null),
-};
-
-let passwordHash: string;
-
-beforeAll(async () => {
-  passwordHash = await hashPassword(PASSWORD, { cost: 2 ** 10, blockSize: 8, parallelization: 1 });
-});
-
-interface SendOptions {
-  readonly body?: Record<string, string>;
-  readonly headers?: Record<string, string>;
-  readonly cookie?: string | null;
-  readonly origin?: string | null;
-  readonly client?: string;
-}
-
-const setup = (publicBaseUrl = BASE) => {
-  const context = createTestContext();
-  const sessions = createAdminSessionRepository(context.db);
-  let now = Date.UTC(2026, 10, 10, 12, 0);
-  const routes = adminConsoleRoutes({
-    db: context.db,
-    settings: context.settings,
-    steamWatches: context.steamWatches,
-    sessions,
-    directory,
-    credentials: { username: USERNAME, passwordHash },
-    publicBaseUrl,
-    throttle: createLoginThrottle({ maxFailures: 5, windowMs: 15 * 60 * 1000, now: () => now }),
-    logger: silentLogger(),
-    now: () => now,
-  });
-
-  let cookie: string | null = null;
-
-  const send = (method: string, path: string, options: SendOptions = {}): Promise<HttpResponse> => {
-    const target = new URL(path, BASE);
-    const sentCookie = options.cookie === undefined ? cookie : options.cookie;
-    const origin = options.origin === undefined ? new URL(publicBaseUrl).origin : options.origin;
-    return resolveRequest(
-      {
-        method,
-        pathname: target.pathname,
-        query: target.searchParams,
-        headers: {
-          ...(sentCookie === null ? {} : { cookie: sentCookie }),
-          ...(method === 'POST' && origin !== null ? { origin } : {}),
-          'x-forwarded-for': options.client ?? '203.0.113.9',
-          ...options.headers,
-        },
-        body: new URLSearchParams(options.body ?? {}).toString(),
-        remoteAddress: '172.18.0.2',
-      },
-      routes,
-    );
-  };
-
-  const logIn = async (): Promise<string> => {
-    const response = await send('POST', '/pickup/login', {
-      body: { username: USERNAME, password: PASSWORD },
-    });
-    cookie = (response.headers['Set-Cookie'] ?? '').split(';')[0] ?? null;
-    const page = await send('GET', '/pickup/');
-    return /name="csrf" value="([^"]+)"/.exec(page.body)?.[1] ?? '';
-  };
-
-  return {
-    context,
-    sessions,
-    send,
-    logIn,
-    advance: (ms: number) => {
-      now += ms;
-    },
-  };
-};
 
 const fullForm = (
   csrf: string,
@@ -364,6 +273,9 @@ describe('the settings form', () => {
     expect(response.body).toContain('name="emoji_out" maxlength="64" placeholder="❌" value="💀"');
     expect(response.body).toContain('value="Europe/Berlin"');
     expect(response.body).toContain('#news (Ankündigungen)');
+    expect(response.body).toContain(
+      `<a href="/pickup/guilds/${GUILD}" aria-current="page">Einstellungen</a><a href="/pickup/guilds/${GUILD}/nicknames">Spitznamen</a>`,
+    );
   });
 
   it('answers 404 for a server the bot is not in', async () => {
@@ -640,6 +552,9 @@ describe('what stays public', () => {
         db: context.db,
         settings: context.settings,
         steamWatches: context.steamWatches,
+        nicknames: context.nicknames,
+        people: createNickPeople(createFakeCommandClient().client, context),
+        accounts,
         sessions: createAdminSessionRepository(context.db),
         directory,
         credentials: { username: USERNAME, passwordHash },

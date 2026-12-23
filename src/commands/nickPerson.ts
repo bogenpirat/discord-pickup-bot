@@ -1,17 +1,11 @@
 import {
   type ChatInputCommandInteraction,
-  DiscordAPIError,
   InteractionContextType,
   MessageFlags,
-  RESTJSONErrorCodes,
   SlashCommandBuilder,
 } from 'discord.js';
 import type { AppContext } from '../app/context.ts';
-import {
-  nickPeopleKey,
-  registerNickCommands,
-  unregisterNickCommands,
-} from '../discord/nickCommandRegistrar.ts';
+import { type AddPersonOutcome, createNickPeople } from '../discord/nickPeople.ts';
 import { canUseConfig } from '../discord/permissions.ts';
 import { replyEphemeral, replyEphemeralLines } from '../discord/reply.ts';
 import type { SlashCommand } from '../discord/types.ts';
@@ -99,10 +93,6 @@ const definition = new SlashCommandBuilder()
       .setDescriptionLocalizations({ de: 'Alle angelegten Personen anzeigen' }),
   );
 
-const isCommandLimit = (error: unknown): boolean =>
-  error instanceof DiscordAPIError &&
-  error.code === RESTJSONErrorCodes.MaximumNumberOfApplicationCommandsReached;
-
 /** Changes one person. Answers what to tell the caller. */
 type PersonChange = (
   interaction: ChatInputCommandInteraction<'raw' | 'cached'>,
@@ -113,26 +103,19 @@ type PersonChange = (
 
 /** Stores the person and registers their commands. */
 const addPerson: PersonChange = async (interaction, context, trigger, strings) => {
-  const { guildId } = interaction;
-  const person = context.nicknames.addPerson(
-    guildId,
+  const outcome = await createNickPeople(interaction.client, context).add({
+    guildId: interaction.guildId,
     trigger,
-    interaction.options.getUser(ACCOUNT_OPTION, true).id,
-    interaction.user.id,
-    context.now().epochMilliseconds,
-  );
-  if (person === null) {
-    return strings.personExists(trigger);
-  }
-
-  try {
-    await registerNickCommands(interaction.client, guildId, trigger);
-    return strings.personAdded(trigger);
-  } catch (error) {
-    context.nicknames.removePerson(person);
-    context.logger.error({ err: error, guildId, trigger }, 'could not register nickname commands');
-    return isCommandLimit(error) ? strings.tooManyCommands : strings.registrationFailed(trigger);
-  }
+    userId: interaction.options.getUser(ACCOUNT_OPTION, true).id,
+    createdBy: interaction.user.id,
+  });
+  const replies: Readonly<Record<AddPersonOutcome, string>> = {
+    added: strings.personAdded(trigger),
+    exists: strings.personExists(trigger),
+    tooManyCommands: strings.tooManyCommands,
+    registrationFailed: strings.registrationFailed(trigger),
+  };
+  return replies[outcome];
 };
 
 const linkAccount: PersonChange = async (interaction, context, trigger, strings) => {
@@ -147,21 +130,9 @@ const linkAccount: PersonChange = async (interaction, context, trigger, strings)
 
 /** Deletes the person and their commands. */
 const removePerson: PersonChange = async (interaction, context, trigger, strings) => {
-  const { guildId } = interaction;
-  const person = context.nicknames.findPerson(guildId, trigger);
-  if (person === undefined) {
-    return strings.unknownPerson(trigger);
-  }
-
-  context.nicknames.removePerson(person);
-  try {
-    await unregisterNickCommands(interaction.client, guildId, trigger);
-  } catch (error) {
-    // Harmless: a leftover command answers that it knows nobody by that name,
-    // and the next start cleans it up.
-    context.logger.warn({ err: error, guildId, trigger }, 'could not delete nickname commands');
-  }
-  return strings.personRemoved(trigger);
+  const people = createNickPeople(interaction.client, context);
+  const removed = await people.remove(interaction.guildId, trigger);
+  return removed ? strings.personRemoved(trigger) : strings.unknownPerson(trigger);
 };
 
 /** The subcommands that change a person; the remaining one lists them. */
@@ -227,10 +198,7 @@ const execute = async (
 
   // Changing four commands can take longer than Discord waits for an answer.
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-  const outcome = await context.mutex.runExclusive(nickPeopleKey(interaction.guildId), () =>
-    change(interaction, context, trigger, strings.nick),
-  );
-  await replyEphemeral(interaction, outcome);
+  await replyEphemeral(interaction, await change(interaction, context, trigger, strings.nick));
 };
 
 export const nickPersonCommand: SlashCommand = {

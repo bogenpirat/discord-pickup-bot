@@ -8,10 +8,12 @@ import { createAuditTrail, createDisabledAuditTrail } from './audit/trail.ts';
 import { loadEnv } from './config/env.ts';
 import { openDatabase } from './db/database.ts';
 import { createAdminSessionRepository } from './db/repositories/adminSessionRepository.ts';
+import { createAccountLookup } from './discord/accountLookup.ts';
 import { createClient } from './discord/client.ts';
 import { createGuildDirectory } from './discord/guildDirectory.ts';
 import { syncNickCommands } from './discord/nickCommandRegistrar.ts';
 import { createNicknameListener } from './discord/nicknameListener.ts';
+import { createNickPeople } from './discord/nickPeople.ts';
 import { createSteamLinkListener } from './discord/steamLinkListener.ts';
 import { createLoginThrottle } from './http/admin/loginThrottle.ts';
 import { adminConsoleRoutes } from './http/admin/routes.ts';
@@ -152,6 +154,9 @@ client.once(Events.ClientReady, (ready) => {
             db,
             settings: context.settings,
             steamWatches: context.steamWatches,
+            nicknames: context.nicknames,
+            people: createNickPeople(client, context),
+            accounts: createAccountLookup(client),
             sessions: createAdminSessionRepository(db),
             directory: createGuildDirectory(client),
             credentials: { username: env.ADMIN_USERNAME, passwordHash },

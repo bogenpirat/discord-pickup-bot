@@ -1,5 +1,49 @@
 import type { AppLocale } from '../../ui/strings.ts';
+import type { GuildTab } from './pages.ts';
 import type { FormProblem } from './settingsForm.ts';
+
+/** What the nicknames tab confirms after a change, named in the URL it returns to. */
+export const NICKNAME_NOTICES = [
+  'personAdded',
+  'personRemoved',
+  'accountLinked',
+  'nicknameAdded',
+  'nicknameRemoved',
+] as const;
+
+export type NicknameNotice = (typeof NICKNAME_NOTICES)[number];
+
+export interface NicknameConsoleStrings {
+  readonly intro: string;
+  readonly newPersonHeading: string;
+  readonly name: string;
+  readonly nameHint: (maxLength: number) => string;
+  readonly account: string;
+  readonly accountHint: string;
+  readonly createPerson: string;
+  readonly nobody: string;
+  readonly noAccount: string;
+  readonly unknownAccount: (userId: string) => string;
+  readonly noNicknames: string;
+  readonly newNickname: string;
+  readonly add: string;
+  readonly removeNickname: (nickname: string) => string;
+  readonly changeAccount: string;
+  readonly removePerson: string;
+  readonly removePersonWarning: (trigger: string) => string;
+  readonly removePersonConfirm: string;
+  readonly notice: Readonly<Record<NicknameNotice, string>>;
+  readonly invalidName: (maxLength: number) => string;
+  readonly personExists: string;
+  readonly tooManyCommands: string;
+  readonly registrationFailed: string;
+  readonly personGone: string;
+  readonly accountNotFound: string;
+  readonly accountAmbiguous: (usernames: string) => string;
+  readonly accountUnavailable: string;
+  readonly invalidNickname: (maxLength: number) => string;
+  readonly nicknameExists: string;
+}
 
 export interface ConsoleStrings {
   readonly brand: string;
@@ -48,6 +92,9 @@ export interface ConsoleStrings {
   readonly problem: Readonly<Record<FormProblem, string>>;
   readonly notFound: string;
   readonly crossSite: string;
+  readonly tabsLabel: string;
+  readonly tabs: Readonly<Record<GuildTab, string>>;
+  readonly nicknames: NicknameConsoleStrings;
 }
 
 const de: ConsoleStrings = {
@@ -105,6 +152,51 @@ const de: ConsoleStrings = {
   },
   notFound: 'Diese Seite gibt es nicht.',
   crossSite: 'Die Anfrage kam nicht von dieser Seite. Lade sie neu und versuch es noch einmal.',
+  tabsLabel: 'Bereiche',
+  tabs: { settings: 'Einstellungen', nicknames: 'Spitznamen' },
+  nicknames: {
+    intro:
+      'Schreibt jemand !name in einer Nachricht, setzt der Bot dort einen Spitznamen der Person ein und pingt sie.',
+    newPersonHeading: 'Person anlegen',
+    name: 'Name',
+    nameHint: (maxLength) =>
+      `Das Wort hinter dem Ausrufezeichen, z. B. julian für !julian. Buchstaben, Ziffern und _, höchstens ${maxLength} Zeichen.`,
+    account: 'Discord-Account',
+    accountHint: 'Benutzername, Spitzname auf dem Server oder User-ID.',
+    createPerson: 'Anlegen',
+    nobody: 'Es ist noch niemand angelegt.',
+    noAccount: 'Kein Account verknüpft, wird nicht gepingt',
+    unknownAccount: (userId) => `Unbekannter Account (${userId})`,
+    noNicknames: 'Noch keine Spitznamen.',
+    newNickname: 'Neuer Spitzname',
+    add: 'Hinzufügen',
+    removeNickname: (nickname) => `„${nickname}“ löschen`,
+    changeAccount: 'Account ändern',
+    removePerson: 'Person löschen',
+    removePersonWarning: (trigger) =>
+      `Löscht ${trigger} samt allen Spitznamen und Befehlen. Das lässt sich nicht rückgängig machen.`,
+    removePersonConfirm: 'Endgültig löschen',
+    notice: {
+      personAdded: 'Person angelegt.',
+      personRemoved: 'Person gelöscht.',
+      accountLinked: 'Account gespeichert.',
+      nicknameAdded: 'Spitzname hinzugefügt.',
+      nicknameRemoved: 'Spitzname gelöscht.',
+    },
+    invalidName: (maxLength) =>
+      `Als Name gehen nur Buchstaben, Ziffern und _, höchstens ${maxLength} Zeichen.`,
+    personExists: 'Diese Person gibt es schon.',
+    tooManyCommands:
+      'Discord erlaubt nur 100 Befehle pro Server, und jede Person braucht vier davon. Lösche erst jemanden.',
+    registrationFailed:
+      'Die Befehle für diese Person ließen sich nicht bei Discord anlegen. Bitte versuch es später noch einmal.',
+    personGone: 'Diese Person gibt es nicht mehr.',
+    accountNotFound: 'Auf dem Server gibt es niemanden mit diesem Namen oder dieser ID.',
+    accountAmbiguous: (usernames) => `Das passt auf mehrere. Gib einen davon ein: ${usernames}`,
+    accountUnavailable: 'Discord antwortet gerade nicht. Bitte versuch es noch einmal.',
+    invalidNickname: (maxLength) => `Ein Spitzname braucht 1 bis ${maxLength} Zeichen.`,
+    nicknameExists: 'Diesen Spitznamen hat die Person schon.',
+  },
 };
 
 const en: ConsoleStrings = {
@@ -161,6 +253,51 @@ const en: ConsoleStrings = {
   },
   notFound: 'There is no such page.',
   crossSite: 'That request did not come from this page. Reload it and try again.',
+  tabsLabel: 'Sections',
+  tabs: { settings: 'Settings', nicknames: 'Nicknames' },
+  nicknames: {
+    intro:
+      "When someone writes !name in a message, the bot puts one of that person's nicknames there and pings them.",
+    newPersonHeading: 'Add a person',
+    name: 'Name',
+    nameHint: (maxLength) =>
+      `The word after the exclamation mark, e.g. julian for !julian. Letters, digits and _, at most ${maxLength} characters.`,
+    account: 'Discord account',
+    accountHint: 'Username, server nickname or user ID.',
+    createPerson: 'Add person',
+    nobody: 'Nobody has been set up yet.',
+    noAccount: 'No account linked, not pinged',
+    unknownAccount: (userId) => `Unknown account (${userId})`,
+    noNicknames: 'No nicknames yet.',
+    newNickname: 'New nickname',
+    add: 'Add',
+    removeNickname: (nickname) => `Delete "${nickname}"`,
+    changeAccount: 'Change account',
+    removePerson: 'Delete person',
+    removePersonWarning: (trigger) =>
+      `Deletes ${trigger} along with all their nicknames and commands. This cannot be undone.`,
+    removePersonConfirm: 'Delete for good',
+    notice: {
+      personAdded: 'Person added.',
+      personRemoved: 'Person deleted.',
+      accountLinked: 'Account saved.',
+      nicknameAdded: 'Nickname added.',
+      nicknameRemoved: 'Nickname deleted.',
+    },
+    invalidName: (maxLength) =>
+      `A name can only have letters, digits and _, at most ${maxLength} characters.`,
+    personExists: 'That person already exists.',
+    tooManyCommands:
+      'Discord allows only 100 commands per server, and each person needs four of them. Delete someone first.',
+    registrationFailed:
+      "This person's commands could not be registered with Discord. Please try again later.",
+    personGone: 'That person no longer exists.',
+    accountNotFound: 'Nobody on this server has that name or ID.',
+    accountAmbiguous: (usernames) => `That fits several people. Enter one of these: ${usernames}`,
+    accountUnavailable: 'Discord is not responding right now. Please try again.',
+    invalidNickname: (maxLength) => `A nickname needs 1 to ${maxLength} characters.`,
+    nicknameExists: 'That person already has this nickname.',
+  },
 };
 
 const CONSOLE_STRINGS: Readonly<Record<AppLocale, ConsoleStrings>> = { de, en };

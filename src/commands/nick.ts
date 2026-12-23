@@ -7,6 +7,7 @@ import type { AppContext } from '../app/context.ts';
 import type { NickPerson } from '../db/repositories/nicknameRepository.ts';
 import { replyEphemeral, replyPublicLines } from '../discord/reply.ts';
 import type { SlashCommand } from '../discord/types.ts';
+import { MAX_NICKNAME_LENGTH, parseNickname } from '../domain/nicknames/nickname.ts';
 import {
   NICK_ACTIONS,
   type NickAction,
@@ -16,9 +17,6 @@ import {
 import { type NickStrings, resolveLocale, stringsFor } from '../ui/strings.ts';
 
 const NICKNAME_OPTION = 'nick';
-
-/** Short enough to be offered whole as an autocomplete choice, which caps at 100. */
-const MAX_NICKNAME_LENGTH = 80;
 
 const MAX_CHOICES = 25;
 
@@ -30,12 +28,10 @@ type NickHandler = (
   strings: NickStrings,
 ) => Promise<void>;
 
-const readNickname = (interaction: ChatInputCommandInteraction): string =>
-  interaction.options.getString(NICKNAME_OPTION, true).trim().replace(/\s+/g, ' ');
-
 const addNickname: NickHandler = async (interaction, context, person, strings) => {
-  const nickname = readNickname(interaction);
-  if (nickname === '') {
+  // Discord already holds the option to its maximum length.
+  const nickname = parseNickname(interaction.options.getString(NICKNAME_OPTION, true));
+  if (nickname === null) {
     await replyEphemeral(interaction, strings.emptyNickname);
     return;
   }
@@ -53,7 +49,7 @@ const addNickname: NickHandler = async (interaction, context, person, strings) =
 };
 
 const deleteNickname: NickHandler = async (interaction, context, person, strings) => {
-  const nickname = readNickname(interaction);
+  const nickname = interaction.options.getString(NICKNAME_OPTION, true).trim();
   const removed = context.nicknames.removeNickname(person, nickname);
   if (removed === null) {
     await replyEphemeral(interaction, strings.nicknameNotFound(person.trigger, nickname));

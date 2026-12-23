@@ -565,15 +565,20 @@ server — it probes a heartbeat file, not the port.
 
 ## The web console
 
-Every `/pickup-config` setting can also be changed in a browser, at
+Every `/pickup-config` setting, and the nicknames, can also be changed in a browser, at
 `<PUBLIC_BASE_URL>/pickup/`, behind a username and password. It lists the servers the bot
-is in. Each server has one form with:
+is in. Each server has two tabs. **Einstellungen** is one form with:
 
 - the `/valo` role and fallback channel,
 - the `/cinema` movie night role and fallback channel,
 - the three `/valo` response icons,
 - the time zone and the admin role,
 - the Steam watch channel, plus a list of watched games with a button to remove each.
+
+**Spitznamen** covers `/nick-person` and the [nicknames](#nicknames) themselves: set people up
+or delete them, change their Discord account, and add or delete nicknames. An account can be
+given as a username, a server nickname or a user ID, and has to be a member of the server. If
+several members fit, the page names them to choose from.
 
 Channels and roles are dropdowns filled from what the bot can see on Discord. If a stored
 channel or role has since been deleted, it is marked *nicht mehr vorhanden* and kept

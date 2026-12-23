@@ -2,7 +2,6 @@ import {
   type Attachment,
   type AttachmentPayload,
   DiscordAPIError,
-  escapeMarkdown,
   GuildPremiumTier,
   HTTPError,
   type Message,
@@ -10,6 +9,7 @@ import {
   MessageFlags,
   MessageType,
   RESTJSONErrorCodes,
+  userMention,
 } from 'discord.js';
 import type { AppContext } from '../app/context.ts';
 import { replaceTriggers } from '../domain/nicknames/replaceTriggers.ts';
@@ -50,14 +50,11 @@ const download = async (
   };
 };
 
-/** The author's name in this server. Members are not cached, so it has to be asked for. */
-const displayNameOf = async (message: Message<true>): Promise<string> => {
-  const member = await message.guild.members.fetch(message.author.id).catch(() => null);
-  return member?.displayName ?? message.author.displayName;
-};
-
 /** Everything of the message but its text and files. */
-const copyOptions = (message: Message<true>): MessageCreateOptions => {
+const copyOptions = (
+  message: Message<true>,
+  pingedIds: readonly string[],
+): MessageCreateOptions => {
   const mentioned = message.mentions.users;
   const repliedUser = message.mentions.repliedUser;
   const repliedTo = message.type === MessageType.Reply ? message.reference?.messageId : undefined;
@@ -66,9 +63,11 @@ const copyOptions = (message: Message<true>): MessageCreateOptions => {
     stickers: [...message.stickers.keys()],
     flags: COPIED_FLAGS.filter((flag) => message.flags.has(flag)),
     // Never roles or @everyone: the bot may ping those, its authors may not.
+    // The author is linked in the text but left out here, so it stays a link.
     allowedMentions: {
       parse: [],
-      users: [...mentioned.keys()],
+      // Without duplicates, which Discord refuses.
+      users: [...new Set([...mentioned.keys(), ...pingedIds])],
       repliedUser: repliedUser !== null && mentioned.has(repliedUser.id),
     },
     ...(repliedTo === undefined
@@ -77,20 +76,38 @@ const copyOptions = (message: Message<true>): MessageCreateOptions => {
   };
 };
 
-const replaceNicknames = (context: AppContext, message: Message<true>): string | null => {
+interface NicknamedText {
+  readonly text: string;
+  /** Accounts of the people named in it, each once, in order of appearance. */
+  readonly pingedIds: readonly string[];
+}
+
+const replaceNicknames = (context: AppContext, message: Message<true>): NicknamedText | null => {
   const people = new Map(
     context.nicknames.listPeople(message.guildId).map((person) => [person.trigger, person]),
   );
-  return replaceTriggers(message.content, [...people.keys()], (trigger) => {
+  const pingedIds = new Set<string>();
+
+  const text = replaceTriggers(message.content, [...people.keys()], (trigger) => {
     const person = people.get(trigger);
-    return person === undefined ? null : context.nicknames.nextNickname(person);
+    if (person === undefined) {
+      return null;
+    }
+    const nickname = context.nicknames.nextNickname(person);
+    if (nickname !== null && person.userId !== null) {
+      pingedIds.add(person.userId);
+    }
+    return nickname;
   });
+
+  return text === null ? null : { text, pingedIds: [...pingedIds] };
 };
 
 const sendCopy = async (
   context: AppContext,
   message: Message<true>,
   content: string,
+  pingedIds: readonly string[],
   fetchFile: typeof fetch,
 ): Promise<Message> => {
   const limit = uploadLimit(message.guild.premiumTier);
@@ -108,7 +125,7 @@ const sendCopy = async (
   }
 
   const files = await Promise.all(fitting.map((attachment) => download(attachment, fetchFile)));
-  const copy = { ...copyOptions(message), content };
+  const copy = { ...copyOptions(message, pingedIds), content };
 
   try {
     return await message.channel.send({ ...copy, files });
@@ -142,12 +159,16 @@ const repost = async (
   message: Message<true>,
   fetchFile: typeof fetch,
 ): Promise<void> => {
-  const text = replaceNicknames(context, message);
-  if (text === null) {
+  const nicknamed = replaceNicknames(context, message);
+  if (nicknamed === null) {
     return;
   }
 
-  const content = `${escapeMarkdown(await displayNameOf(message))}: ${text}`;
+  const { text, pingedIds } = nicknamed;
+  const content = [
+    `${userMention(message.author.id)}: ${text}`,
+    ...pingedIds.map((id) => userMention(id)),
+  ].join(' ');
   if (content.length > MAX_MESSAGE_LENGTH) {
     context.logger.info(
       { messageId: message.id, channelId: message.channelId, length: content.length },
@@ -156,12 +177,14 @@ const repost = async (
     return;
   }
 
-  await replaceOriginal(context, message, await sendCopy(context, message, content, fetchFile));
+  const copy = await sendCopy(context, message, content, pingedIds, fetchFile);
+  await replaceOriginal(context, message, copy);
 };
 
 /**
  * Reposts messages containing a `!trigger` with that person's nickname in its
- * place. The original goes last, so whatever fails before leaves it standing.
+ * place and a ping of that person at the end. The original goes last, so
+ * whatever fails before leaves it standing.
  */
 export const createNicknameListener =
   (context: AppContext, fetchFile: typeof fetch = fetch) =>

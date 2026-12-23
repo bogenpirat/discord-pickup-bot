@@ -19,7 +19,7 @@ describe('nicknameRepository', () => {
   });
 
   const create = (guildId: string, trigger: string): NickPerson => {
-    const person = repository.createPerson(guildId, trigger, 'u1', 1);
+    const person = repository.createPerson(guildId, trigger, 'account-1', 'u1', 1);
     if (person === null) {
       throw new Error(`${trigger} already exists`);
     }
@@ -31,8 +31,18 @@ describe('nicknameRepository', () => {
 
     expect(repository.findPerson('g1', 'julian')).toEqual(person);
     expect(repository.findPerson('g2', 'julian')).toBeUndefined();
-    expect(repository.createPerson('g1', 'julian', 'u2', 2)).toBeNull();
+    expect(repository.createPerson('g1', 'julian', 'account-1', 'u2', 2)).toBeNull();
     expect(create('g2', 'julian').id).not.toBe(person.id);
+  });
+
+  it('changes the linked account, and reads people who have none', () => {
+    const { id } = create('g1', 'julian');
+
+    repository.linkAccount(id, 'account-2');
+    expect(repository.findPerson('g1', 'julian')?.userId).toBe('account-2');
+
+    db.exec('UPDATE nick_people SET user_id = NULL');
+    expect(repository.findPerson('g1', 'julian')?.userId).toBeNull();
   });
 
   it('lists people by server and altogether', () => {

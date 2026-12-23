@@ -54,7 +54,7 @@ describe('createAppContext', () => {
     );
     expect(context.riotAccounts.find('u1')?.puuid).toBe('puuid-1');
 
-    const person = context.nicknames.addPerson('guild-1', 'julian', 'u1', 1_000);
+    const person = context.nicknames.addPerson('guild-1', 'julian', 'account-1', 'u1', 1_000);
     expect(context.nicknames.findPerson('guild-1', 'julian')).toEqual(person);
 
     // No key configured in this wiring, so the client is absent by design.
@@ -160,7 +160,7 @@ describe('registries', () => {
 
   it('dispatches the commands of a person set up while running', async () => {
     const context = createTestContext();
-    context.nicknames.addPerson('guild-1', 'julian', 'user-1', 0);
+    context.nicknames.addPerson('guild-1', 'julian', 'account-1', 'user-1', 0);
     const fake = createFakeCommandInteraction({
       commandName: 'addjulian',
       strings: { nick: 'Jules' },

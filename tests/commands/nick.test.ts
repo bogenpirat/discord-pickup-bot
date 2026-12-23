@@ -13,7 +13,13 @@ import {
 
 const setUp = (...nicknames: string[]) => {
   const context = createTestContext();
-  const person = context.nicknames.addPerson('guild-1', 'julian', 'u1', 0) as NickPerson;
+  const person = context.nicknames.addPerson(
+    'guild-1',
+    'julian',
+    'account-1',
+    'u1',
+    0,
+  ) as NickPerson;
   for (const nickname of nicknames) {
     context.nicknames.addNickname(person, nickname, 'u1', 0);
   }

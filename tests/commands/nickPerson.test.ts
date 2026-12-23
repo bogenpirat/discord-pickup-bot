@@ -12,7 +12,12 @@ import {
 const JULIAN = ['addjulian', 'deljulian', 'listjulian', 'getjulian'];
 
 const run = async (context: AppContext, options: FakeCommandOptions) => {
-  const fake = createFakeCommandInteraction({ locale: 'en-US', manageGuild: true, ...options });
+  const fake = createFakeCommandInteraction({
+    locale: 'en-US',
+    manageGuild: true,
+    users: { user: { id: 'account-1' } },
+    ...options,
+  });
   await nickPersonCommand.execute(fake.interaction, context);
   return fake.messages().at(-1);
 };
@@ -30,6 +35,7 @@ describe('/nick-person', () => {
     expect(reply).toContain('**julian** is set up');
     expect(triggers(context)).toEqual(['julian']);
     expect(names()).toEqual(JULIAN);
+    expect(context.nicknames.findPerson('guild-1', 'julian')?.userId).toBe('account-1');
   });
 
   it('refuses a person twice, and names that cannot be a command', async () => {
@@ -61,9 +67,32 @@ describe('/nick-person', () => {
     expect(names()).toEqual([]);
   });
 
+  it('requires an account when setting someone up', () => {
+    const { options } = nickPersonCommand.definition as {
+      options: { name: string; options?: { name: string; required?: boolean }[] }[];
+    };
+    const add = options.find(({ name }) => name === 'add');
+    expect(add?.options?.find(({ name }) => name === 'user')?.required).toBe(true);
+  });
+
+  it('changes the account of an existing person', async () => {
+    const context = createTestContext();
+    context.nicknames.addPerson('guild-1', 'julian', 'account-1', 'u1', 0);
+    const link = (name: string) =>
+      run(context, {
+        subcommand: 'account',
+        strings: { name },
+        users: { user: { id: 'account-2' } },
+      });
+
+    expect(await link('julian')).toContain('<@account-2>');
+    expect(context.nicknames.findPerson('guild-1', 'julian')?.userId).toBe('account-2');
+    expect(await link('bob')).toContain('do not know');
+  });
+
   it('removes a person along with their commands', async () => {
     const context = createTestContext();
-    context.nicknames.addPerson('guild-1', 'julian', 'u1', 0);
+    context.nicknames.addPerson('guild-1', 'julian', 'account-1', 'u1', 0);
     const { client, names } = createFakeCommandClient({ registered: ['valo', ...JULIAN] });
     const remove = () =>
       run(context, { client, subcommand: 'remove', strings: { name: 'julian' } });
@@ -76,7 +105,7 @@ describe('/nick-person', () => {
 
   it('removes a person even when their commands cannot be deleted', async () => {
     const context = createTestContext();
-    context.nicknames.addPerson('guild-1', 'julian', 'u1', 0);
+    context.nicknames.addPerson('guild-1', 'julian', 'account-1', 'u1', 0);
     const { client } = createFakeCommandClient({ fetchFails: true });
 
     const reply = await run(context, { client, subcommand: 'remove', strings: { name: 'julian' } });
@@ -89,8 +118,10 @@ describe('/nick-person', () => {
     const context = createTestContext();
     expect(await run(context, { subcommand: 'list' })).toContain('Nobody');
 
-    context.nicknames.addPerson('guild-1', 'julian', 'u1', 0);
-    expect(await run(context, { subcommand: 'list' })).toBe('- **julian** · 0 nicknames');
+    context.nicknames.addPerson('guild-1', 'julian', 'account-1', 'u1', 0);
+    expect(await run(context, { subcommand: 'list' })).toBe(
+      '- **julian** · <@account-1> · 0 nicknames',
+    );
   });
 
   it('is limited to config access within a server', async () => {
@@ -98,14 +129,17 @@ describe('/nick-person', () => {
     const add = { subcommand: 'add', strings: { name: 'julian' } };
 
     expect(await run(context, { ...add, manageGuild: false })).toContain('Manage Server');
+    expect(await run(context, { ...add, subcommand: 'account', manageGuild: false })).toContain(
+      'Manage Server',
+    );
     expect(await run(context, { ...add, guildId: null })).toContain('server');
     expect(triggers(context)).toEqual([]);
   });
 
   it('suggests the people of this server', async () => {
     const context = createTestContext();
-    context.nicknames.addPerson('guild-1', 'julian', 'u1', 0);
-    context.nicknames.addPerson('guild-1', 'bob', 'u1', 0);
+    context.nicknames.addPerson('guild-1', 'julian', 'account-1', 'u1', 0);
+    context.nicknames.addPerson('guild-1', 'bob', 'account-1', 'u1', 0);
     const suggest = async (options: FakeCommandOptions) => {
       const fake = createFakeCommandInteraction(options);
       await nickPersonCommand.autocomplete?.(

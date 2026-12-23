@@ -22,8 +22,9 @@ interface Scenario {
   /** Errors thrown by consecutive sends; undefined lets that one through. */
   readonly sendErrors?: (Error | undefined)[];
   readonly deleteFails?: boolean;
-  readonly memberMissing?: boolean;
   readonly downloadStatus?: number;
+  /** Clears everyone's account, as for people set up before accounts were linked. */
+  readonly unlinked?: boolean;
 }
 
 const tooLarge = () =>
@@ -36,8 +37,19 @@ const relay = async (content: string, scenario: Scenario = {}) => {
     ['julian', 'Jules'],
     ['bob', 'Bobby'],
   ] as const) {
-    const person = context.nicknames.addPerson('guild-1', trigger, 'u1', 0) as NickPerson;
+    const person = context.nicknames.addPerson(
+      'guild-1',
+      trigger,
+      `${trigger}-id`,
+      'u1',
+      0,
+    ) as NickPerson;
     context.nicknames.addNickname(person, nickname, 'u1', 0);
+  }
+
+  context.nicknames.addPerson('guild-1', 'nameless', 'nameless-id', 'u1', 0);
+  if (scenario.unlinked === true) {
+    context.db.exec('UPDATE nick_people SET user_id = NULL');
   }
 
   const events: string[] = [];
@@ -50,18 +62,10 @@ const relay = async (content: string, scenario: Scenario = {}) => {
     channelId: 'channel-1',
     content,
     type: MessageType.Default,
-    author: { id: 'a1', bot: false, displayName: 'Global A' },
+    author: { id: 'a1', bot: false },
     inGuild: () => true,
     guild: {
       premiumTier: scenario.tier ?? GuildPremiumTier.None,
-      members: {
-        fetch: async () => {
-          if (scenario.memberMissing === true) {
-            throw new Error('unknown member');
-          }
-          return { displayName: 'A' };
-        },
-      },
     },
     attachments: new Map(
       (scenario.attachments ?? []).map((file, index) => [
@@ -112,7 +116,9 @@ describe('createNicknameListener', () => {
   it('reposts the message with nicknames, then deletes the original', async () => {
     const { events, sent } = await relay("hey !julian and !bob, what's up !julian");
 
-    expect(sent?.content).toBe("A: hey Jules and Bobby, what's up Jules");
+    expect(sent?.content).toBe(
+      "<@a1>: hey Jules and Bobby, what's up Jules <@julian-id> <@bob-id>",
+    );
     expect(events).toEqual(['send', 'delete original']);
   });
 
@@ -128,19 +134,40 @@ describe('createNicknameListener', () => {
     expect((await relay(content)).events).toEqual([]);
   });
 
-  it('falls back to the global name and escapes markdown in it', async () => {
-    const { sent } = await relay('!julian', {
-      memberMissing: true,
-      message: { author: { id: 'a1', bot: false, displayName: '*A*' } },
-    });
-    expect(sent?.content).toBe('\\*A\\*: Jules');
+  it('links the author without pinging them', async () => {
+    const { sent } = await relay('!julian');
+    expect(sent?.content).toBe('<@a1>: Jules <@julian-id>');
+    expect(sent?.allowedMentions?.users).toEqual(['julian-id']);
   });
 
-  it('pings only the users the original mentioned', async () => {
+  it('pings nobody whose trigger was left standing', async () => {
+    const { sent } = await relay('!nameless !bob');
+    expect(sent?.content).toBe('<@a1>: !nameless Bobby <@bob-id>');
+    expect(sent?.allowedMentions?.users).toEqual(['bob-id']);
+  });
+
+  it('adds no ping for a person without an account', async () => {
+    const { sent } = await relay('!julian', { unlinked: true });
+    expect(sent?.content).toBe('<@a1>: Jules');
+    expect(sent?.allowedMentions?.users).toEqual([]);
+  });
+
+  it('allows an account only once that the original mentioned already', async () => {
+    const { sent } = await relay('<@julian-id> !julian', {
+      message: { mentions: { users: new Map([['julian-id', {}]]), repliedUser: null } },
+    });
+    expect(sent?.allowedMentions?.users).toEqual(['julian-id']);
+  });
+
+  it('pings only the person and the users the original mentioned', async () => {
     const { sent } = await relay('@everyone <@7> !julian', {
       message: { mentions: { users: new Map([['7', {}]]), repliedUser: null } },
     });
-    expect(sent?.allowedMentions).toEqual({ parse: [], users: ['7'], repliedUser: false });
+    expect(sent?.allowedMentions).toEqual({
+      parse: [],
+      users: ['7', 'julian-id'],
+      repliedUser: false,
+    });
   });
 
   it.each([

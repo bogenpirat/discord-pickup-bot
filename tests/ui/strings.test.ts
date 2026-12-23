@@ -70,7 +70,9 @@ describe('string tables', () => {
     ]) {
       expect(template('julian', 'Jules')).toMatch(/julian.*Jules|Jules.*julian/);
     }
-    expect(strings.nick.personEntry('julian', 1)).not.toBe(strings.nick.personEntry('julian', 2));
+    expect(strings.nick.personEntry('julian', 1, 'u1')).toContain('<@u1>');
+    expect(strings.nick.personEntry('julian', 2, null)).not.toContain('<@');
+    expect(strings.nick.accountLinked('julian', 'u1')).toContain('<@u1>');
     expect(strings.nick.listHeading('julian', 7)).toContain('7');
 
     expect(strings.configEmojiSaved('Dabei', '🔥')).toContain('🔥');

@@ -138,6 +138,11 @@ export const MIGRATIONS: readonly string[] = [
     UNIQUE (person_id, nickname)
   );
   `,
+  `
+  -- The Discord account to ping when someone's trigger is used. People set up
+  -- before this existed have none until an admin picks one.
+  ALTER TABLE nick_people ADD COLUMN user_id TEXT;
+  `,
 ];
 
 const readUserVersion = (db: DatabaseSync): number =>

@@ -8,9 +8,17 @@ import { createRotation, type RandomSource, type Rotation } from '../domain/nick
  */
 export interface NicknameBook {
   /** Answers null when the server already has a person with this trigger. */
-  addPerson(guildId: string, trigger: string, createdBy: string, now: number): NickPerson | null;
+  addPerson(
+    guildId: string,
+    trigger: string,
+    userId: string,
+    createdBy: string,
+    now: number,
+  ): NickPerson | null;
   findPerson(guildId: string, trigger: string): NickPerson | undefined;
   listPeople(guildId: string): NickPerson[];
+  /** Sets whose Discord account this is, replacing any earlier one. */
+  linkAccount(person: NickPerson, userId: string): void;
   removePerson(person: NickPerson): void;
   /** Answers false when the person already has this nickname, in any casing. */
   addNickname(person: NickPerson, nickname: string, addedBy: string, now: number): boolean;
@@ -38,8 +46,8 @@ export const createNicknameBook = (
       .find((stored) => stored.toLowerCase() === nickname.toLowerCase());
 
   return {
-    addPerson: (guildId, trigger, createdBy, now) => {
-      const person = repository.createPerson(guildId, trigger, createdBy, now);
+    addPerson: (guildId, trigger, userId, createdBy, now) => {
+      const person = repository.createPerson(guildId, trigger, userId, createdBy, now);
       if (person !== null) {
         rotations.set(person.id, createRotation([], random));
       }
@@ -47,6 +55,9 @@ export const createNicknameBook = (
     },
     findPerson: repository.findPerson,
     listPeople: repository.listPeople,
+    linkAccount: (person, userId) => {
+      repository.linkAccount(person.id, userId);
+    },
     removePerson: (person) => {
       repository.removePerson(person.id);
       rotations.delete(person.id);

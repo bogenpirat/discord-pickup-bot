@@ -59,7 +59,7 @@ describe('unregisterNickCommands', () => {
 describe('syncNickCommands', () => {
   it('creates what is missing, deletes what is stale and leaves the rest', async () => {
     const context = createTestContext();
-    context.nicknames.addPerson('guild-1', 'julian', 'u1', 0);
+    context.nicknames.addPerson('guild-1', 'julian', 'account-1', 'u1', 0);
     const { client, names } = createFakeCommandClient({
       registered: ['valo', 'addjulian', 'addgone', 'getgone'],
     });

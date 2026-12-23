@@ -63,7 +63,8 @@ export interface NickStrings {
   readonly personRemoved: (trigger: string) => string;
   readonly unknownPerson: (trigger: string) => string;
   readonly noPeople: string;
-  readonly personEntry: (trigger: string, nicknames: number) => string;
+  readonly personEntry: (trigger: string, nicknames: number, userId: string | null) => string;
+  readonly accountLinked: (trigger: string, userId: string) => string;
   readonly emptyNickname: string;
   readonly nicknameAdded: (trigger: string, nickname: string) => string;
   readonly nicknameExists: (trigger: string, nickname: string) => string;
@@ -351,8 +352,10 @@ const deNick: NickStrings = {
   personRemoved: (trigger) => `**${trigger}** und alle zugehörigen Spitznamen sind gelöscht.`,
   unknownPerson: (trigger) => `**${trigger}** kenne ich nicht.`,
   noPeople: 'Es ist noch niemand angelegt.',
-  personEntry: (trigger, nicknames) =>
-    `- **${trigger}** · ${nicknames} ${nicknames === 1 ? 'Spitzname' : 'Spitznamen'}`,
+  personEntry: (trigger, nicknames, userId) =>
+    `- **${trigger}** · ${userId === null ? 'kein Account' : `<@${userId}>`} · ${nicknames} ${nicknames === 1 ? 'Spitzname' : 'Spitznamen'}`,
+  accountLinked: (trigger, userId) =>
+    `**${trigger}** ist jetzt <@${userId}> und wird bei \`!${trigger}\` gepingt.`,
   emptyNickname: 'Der Spitzname darf nicht leer sein.',
   nicknameAdded: (trigger, nickname) => `**${trigger}** heißt jetzt auch „${nickname}“.`,
   nicknameExists: (trigger, nickname) => `„${nickname}“ steht bei **${trigger}** schon.`,
@@ -533,8 +536,10 @@ const enNick: NickStrings = {
   personRemoved: (trigger) => `**${trigger}** and all their nicknames are deleted.`,
   unknownPerson: (trigger) => `I do not know **${trigger}**.`,
   noPeople: 'Nobody has been set up yet.',
-  personEntry: (trigger, nicknames) =>
-    `- **${trigger}** · ${nicknames} ${nicknames === 1 ? 'nickname' : 'nicknames'}`,
+  personEntry: (trigger, nicknames, userId) =>
+    `- **${trigger}** · ${userId === null ? 'no account' : `<@${userId}>`} · ${nicknames} ${nicknames === 1 ? 'nickname' : 'nicknames'}`,
+  accountLinked: (trigger, userId) =>
+    `**${trigger}** is now <@${userId}>, who gets pinged on \`!${trigger}\`.`,
   emptyNickname: 'The nickname cannot be empty.',
   nicknameAdded: (trigger, nickname) => `**${trigger}** is now also called "${nickname}".`,
   nicknameExists: (trigger, nickname) => `**${trigger}** already has "${nickname}".`,

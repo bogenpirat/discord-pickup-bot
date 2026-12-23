@@ -49,7 +49,8 @@ Discord's own locale.
 | `/last-private [riot-id]` | everyone | Same as `/last`, answered only to you |
 | `/wd <server-id>` | everyone | Live status of a Wardogs community server from wardogserverlist.com: players, map, sky, how long the round has been running, and the server's banner over the site's status card |
 | `/wd-private <server-id>` | everyone | Same as `/wd`, answered only to you |
-| `/nick-person hinzufügen <name>` | config access | Sets up a person with nicknames, along with the four commands below |
+| `/nick-person hinzufügen <name> <@member>` | config access | Sets up a person with nicknames, along with the four commands below |
+| `/nick-person account <name> <@member>` | config access | Sets or changes the Discord account of a person |
 | `/nick-person entfernen <name>` | config access | Deletes a person, their nicknames and their commands |
 | `/nick-person liste` | config access | Lists everyone who is set up |
 | `/add<name> <nick>` | everyone | Adds a nickname, for example `/addjulian Jules`, and tells the channel |
@@ -60,7 +61,7 @@ Discord's own locale.
 English clients see `/valo info:`, `/valo-time time:`, `/cinema info:`,
 `/cinema-time time:`,
 `/pickup-config channel|role|cinema-channel|cinema-role|timezone|emoji|show|admin-role|steam-channel|steam-list|steam-remove`,
-`/valo-account link|show|refresh|unlink` and `/nick-person add|remove|list`.
+`/valo-account link|show|refresh|unlink` and `/nick-person add|account|remove|list`.
 
 The `/valo-account`, `/valo-api` and `/elo` commands need `VALORANT_API_KEY` in `.env`.
 Without it they stay visible and say so when used; everything else works as before.
@@ -114,16 +115,19 @@ see whether the Valorant API is reachable and how much of the rate limit is left
 
 ### Nicknames
 
-Set a person up once with `/nick-person hinzufügen julian`. That creates `/addjulian`,
+Set a person up once with `/nick-person hinzufügen julian @julian`. That creates `/addjulian`,
 `/deljulian`, `/listjulian` and `/getjulian`, and makes `!julian` work in messages:
 
 ```
 A writes:       hey !julian, what's happening
-the bot posts:  A: hey Jules, what's happening
+the bot posts:  @A: hey Jules, what's happening @julian
 ```
 
 The original is deleted. The copy keeps its files, stickers and reply, and mentions the same
-users, but never a role or `@everyone`.
+users, but never a role or `@everyone`. It starts with a link to the author, who is not
+pinged by it, and ends with a ping of everyone whose trigger was replaced, each once. People
+set up before accounts were linked are not pinged until you pick their account with
+`/nick-person account`; `/nick-person liste` shows who has none.
 
 - **Matching** ignores case and works anywhere, even inside a word: `!julians` becomes the
   nickname plus `s`. Where several names fit, the longest wins. Links are left alone.

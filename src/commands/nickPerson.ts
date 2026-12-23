@@ -19,6 +19,7 @@ import { MAX_TRIGGER_LENGTH, parseTrigger } from '../domain/nicknames/trigger.ts
 import { type NickStrings, resolveLocale, stringsFor } from '../ui/strings.ts';
 
 const NAME_OPTION = 'name';
+const ACCOUNT_OPTION = 'user';
 const MAX_CHOICES = 25;
 
 const definition = new SlashCommandBuilder()
@@ -39,6 +40,39 @@ const definition = new SlashCommandBuilder()
           .setDescriptionLocalizations({
             de: 'Das Wort, das für die Person steht, zum Beispiel julian für !julian',
           })
+          .setRequired(true),
+      )
+      .addUserOption((option) =>
+        option
+          .setName(ACCOUNT_OPTION)
+          .setNameLocalizations({ de: 'mitglied' })
+          .setDescription('Their Discord account, pinged when the word is used')
+          .setDescriptionLocalizations({
+            de: 'Der Discord-Account der Person, wird beim Verwenden des Worts gepingt',
+          })
+          .setRequired(true),
+      ),
+  )
+  .addSubcommand((subcommand) =>
+    subcommand
+      .setName('account')
+      .setNameLocalizations({ de: 'account' })
+      .setDescription('Choose or change the Discord account of a person')
+      .setDescriptionLocalizations({ de: 'Den Discord-Account einer Person festlegen oder ändern' })
+      .addStringOption((option) =>
+        option
+          .setName(NAME_OPTION)
+          .setDescription('The person whose account to set')
+          .setDescriptionLocalizations({ de: 'Die Person, deren Account gesetzt wird' })
+          .setAutocomplete(true)
+          .setRequired(true),
+      )
+      .addUserOption((option) =>
+        option
+          .setName(ACCOUNT_OPTION)
+          .setNameLocalizations({ de: 'mitglied' })
+          .setDescription('Their Discord account')
+          .setDescriptionLocalizations({ de: 'Der Discord-Account der Person' })
           .setRequired(true),
       ),
   )
@@ -69,17 +103,21 @@ const isCommandLimit = (error: unknown): boolean =>
   error instanceof DiscordAPIError &&
   error.code === RESTJSONErrorCodes.MaximumNumberOfApplicationCommandsReached;
 
-/** Stores the person and registers their commands. Answers what to tell the caller. */
-const addPerson = async (
+/** Changes one person. Answers what to tell the caller. */
+type PersonChange = (
   interaction: ChatInputCommandInteraction<'raw' | 'cached'>,
   context: AppContext,
   trigger: string,
   strings: NickStrings,
-): Promise<string> => {
+) => Promise<string>;
+
+/** Stores the person and registers their commands. */
+const addPerson: PersonChange = async (interaction, context, trigger, strings) => {
   const { guildId } = interaction;
   const person = context.nicknames.addPerson(
     guildId,
     trigger,
+    interaction.options.getUser(ACCOUNT_OPTION, true).id,
     interaction.user.id,
     context.now().epochMilliseconds,
   );
@@ -97,13 +135,18 @@ const addPerson = async (
   }
 };
 
-/** Deletes the person and their commands. Answers what to tell the caller. */
-const removePerson = async (
-  interaction: ChatInputCommandInteraction<'raw' | 'cached'>,
-  context: AppContext,
-  trigger: string,
-  strings: NickStrings,
-): Promise<string> => {
+const linkAccount: PersonChange = async (interaction, context, trigger, strings) => {
+  const person = context.nicknames.findPerson(interaction.guildId, trigger);
+  if (person === undefined) {
+    return strings.unknownPerson(trigger);
+  }
+  const { id } = interaction.options.getUser(ACCOUNT_OPTION, true);
+  context.nicknames.linkAccount(person, id);
+  return strings.accountLinked(trigger, id);
+};
+
+/** Deletes the person and their commands. */
+const removePerson: PersonChange = async (interaction, context, trigger, strings) => {
   const { guildId } = interaction;
   const person = context.nicknames.findPerson(guildId, trigger);
   if (person === undefined) {
@@ -121,6 +164,13 @@ const removePerson = async (
   return strings.personRemoved(trigger);
 };
 
+/** The subcommands that change a person; the remaining one lists them. */
+const CHANGES: Readonly<Record<string, PersonChange>> = {
+  add: addPerson,
+  account: linkAccount,
+  remove: removePerson,
+};
+
 const listPeople = async (
   interaction: ChatInputCommandInteraction<'raw' | 'cached'>,
   context: AppContext,
@@ -134,7 +184,11 @@ const listPeople = async (
   await replyEphemeralLines(
     interaction,
     people.map((person) =>
-      strings.personEntry(person.trigger, context.nicknames.listNicknames(person).length),
+      strings.personEntry(
+        person.trigger,
+        context.nicknames.listNicknames(person).length,
+        person.userId,
+      ),
     ),
   );
 };
@@ -156,8 +210,8 @@ const execute = async (
     return;
   }
 
-  const subcommand = interaction.options.getSubcommand();
-  if (subcommand === 'list') {
+  const change = CHANGES[interaction.options.getSubcommand()];
+  if (change === undefined) {
     await listPeople(interaction, context, strings.nick);
     return;
   }
@@ -173,7 +227,6 @@ const execute = async (
 
   // Changing four commands can take longer than Discord waits for an answer.
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-  const change = subcommand === 'add' ? addPerson : removePerson;
   const outcome = await context.mutex.runExclusive(nickPeopleKey(interaction.guildId), () =>
     change(interaction, context, trigger, strings.nick),
   );

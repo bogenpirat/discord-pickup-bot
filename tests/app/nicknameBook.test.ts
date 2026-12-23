@@ -19,7 +19,7 @@ describe('nicknameBook', () => {
     migrate(db);
     repository = createNicknameRepository(db);
     book = createNicknameBook(repository);
-    julian = book.addPerson('g1', 'julian', 'u1', 0) as NickPerson;
+    julian = book.addPerson('g1', 'julian', 'account-1', 'u1', 0) as NickPerson;
   });
 
   const take = (source: NicknameBook, count: number) =>
@@ -69,6 +69,17 @@ describe('nicknameBook', () => {
     expect(book.nextNickname(julian)).toBeNull();
   });
 
+  it('links another account without touching whose turn it is', () => {
+    book.addNickname(julian, 'a', 'u1', 0);
+    book.addNickname(julian, 'b', 'u1', 0);
+    const [first] = take(book, 1);
+
+    book.linkAccount(julian, 'account-2');
+
+    expect(book.findPerson('g1', 'julian')?.userId).toBe('account-2');
+    expect(take(book, 1)).not.toEqual([first]);
+  });
+
   it('forgets a removed person', () => {
     book.addNickname(julian, 'Jules', 'u1', 0);
     book.removePerson(julian);
@@ -78,6 +89,6 @@ describe('nicknameBook', () => {
   });
 
   it('refuses a person who already exists', () => {
-    expect(book.addPerson('g1', 'julian', 'u1', 0)).toBeNull();
+    expect(book.addPerson('g1', 'julian', 'account-1', 'u1', 0)).toBeNull();
   });
 });
